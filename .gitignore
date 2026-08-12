@@ -1,0 +1,42 @@
+# dependencies
+/node_modules
+/.pnp
+.pnp.*
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+/dist
+
+# testing
+/coverage
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# misc
+.DS_Store
+*.pem
+tsconfig.tsbuildinfo
+
+# local env files
+.env
+.env*.local
+
+# runtime data (dev lead sink)
+/.data/
+
+# logs
+*.log
+npm-debug.log*
+.vercel
+.env*
+
+# ...but the template MUST be committed: it is the documented setup step
+# (`cp .env.example .env.local`) and the only list of what the app needs.
+!.env.example

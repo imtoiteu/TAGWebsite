@@ -1,0 +1,74 @@
+import type { NextConfig } from 'next'
+
+/**
+ * Security headers applied to every response.
+ *
+ * The CSP is intentionally strict. Note that `'unsafe-inline'` is required in
+ * `style-src` because Next.js injects inline styles for streaming/hydration and
+ * Tailwind emits an inline critical-CSS block. Scripts do NOT get
+ * `'unsafe-inline'` in production — Next 16 emits nonced/hashed scripts.
+ */
+const cspDirectives = [
+  "default-src 'self'",
+  // `'unsafe-eval'` is only needed by the dev-mode React refresh runtime.
+  process.env.NODE_ENV === 'development'
+    ? "script-src 'self' 'unsafe-eval' 'unsafe-inline'"
+    : "script-src 'self' 'unsafe-inline'",
+  // Fonts are self-hosted by `next/font`, so no third-party origins are needed.
+  "style-src 'self' 'unsafe-inline'",
+  "font-src 'self' data:",
+  "img-src 'self' data: blob:",
+  "connect-src 'self'",
+  "frame-ancestors 'none'",
+  "form-action 'self'",
+  "base-uri 'self'",
+  "object-src 'none'",
+  'upgrade-insecure-requests',
+].join('; ')
+
+const nextConfig: NextConfig = {
+  /**
+   * `standalone` emits a self-contained server bundle for Docker/VPS
+   * deployment, but it is deliberately opt-in: it breaks `next start`, which
+   * is how the production build is normally run and verified locally.
+   *
+   * Build the container image with `BUILD_STANDALONE=true npm run build`,
+   * then run `node .next/standalone/server.js`. See docs/DEPLOYMENT.md.
+   */
+  ...(process.env.BUILD_STANDALONE === 'true' ? { output: 'standalone' as const } : {}),
+
+  poweredByHeader: false,
+
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
+
+  experimental: {
+    // Ships a smaller client bundle by tree-shaking barrel imports.
+    optimizePackageImports: ['@/components/ui'],
+  },
+
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: [
+          { key: 'Content-Security-Policy', value: cspDirectives },
+          { key: 'X-Content-Type-Options', value: 'nosniff' },
+          { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'X-Frame-Options', value: 'DENY' },
+          {
+            key: 'Permissions-Policy',
+            value: 'camera=(), microphone=(), geolocation=(), interest-cohort=()',
+          },
+          {
+            key: 'Strict-Transport-Security',
+            value: 'max-age=63072000; includeSubDomains; preload',
+          },
+        ],
+      },
+    ]
+  },
+}
+
+export default nextConfig

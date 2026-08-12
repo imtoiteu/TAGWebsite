@@ -1,0 +1,10 @@
+# Never upload local secrets or build/test artefacts.
+.env
+.env.local
+.env.*.local
+.data
+.next
+node_modules
+test-results
+playwright-report
+tsconfig.tsbuildinfo

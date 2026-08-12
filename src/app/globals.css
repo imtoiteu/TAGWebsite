@@ -1,0 +1,287 @@
+@import 'tailwindcss';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TAG DESIGN TOKENS
+
+   The palette is: SOFT LAVENDER + WHITE + VIVID MAGENTA + DARK NEUTRAL.
+
+   Lavender carries the large surfaces, white carries the content, and a single
+   vivid magenta carries interaction. The accent stays powerful because it is
+   rare — it appears on the primary action, the active navigation state, links
+   and small marks, and nowhere else. There are no large magenta fields.
+
+   Three layers, in order of preference at a call site:
+
+     1. Semantic tokens   canvas / surface / primary / border …  ← prefer these
+     2. Numeric ramps     lilac-* / magenta-* / ink-*            ← when you need
+                                                                   a specific step
+     3. Feedback ramps    success / warning / danger             ← never magenta
+
+   Feedback colour is deliberately independent of the brand accent: an "enrolling
+   now" badge must not read as a call to action, and a warning must not read as
+   branding. See `lib/status.ts`.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@theme {
+  /* ── Brand accent: magenta ──────────────────────────────────────────────
+     600 is the fill (white on it = 4.92:1). 700 is the *text* step — 600 as
+     text measures 4.24:1 on the lavender canvas and fails AA, so magenta text
+     and links must use 700 or darker. This mirrors the rule that used to apply
+     to the old ochre accent, and axe-core enforces it in CI.                */
+  --color-magenta-50: #fff1f5;
+  --color-magenta-100: #ffe0e9;
+  --color-magenta-200: #ffc2d4;
+  --color-magenta-300: #ff93b0;
+  --color-magenta-400: #fb5b86;
+  --color-magenta-500: #f01f5f;
+  --color-magenta-600: #e00049;
+  --color-magenta-700: #b80039;
+  --color-magenta-800: #93002f;
+  --color-magenta-900: #6e0025;
+
+  /* ── Lavender: surfaces, borders, decorative marks, recessed states ───── */
+  --color-lilac-50: #f9f6fb;
+  --color-lilac-100: #f2ecf7;
+  --color-lilac-200: #e6daee;
+  --color-lilac-300: #d2c2e4;
+  --color-lilac-400: #baa8d7;
+  --color-lilac-500: #9c86bd;
+  --color-lilac-600: #7e69a0;
+  --color-lilac-700: #655383;
+  --color-lilac-800: #4d3f64;
+  --color-lilac-900: #352b45;
+  --color-lilac-950: #1f1a2b;
+
+  /* ── Ink: the typographic ramp. Neutral, with a faint violet cast so it
+     sits on lavender without looking like grey printed on purple.          */
+  --color-ink-50: #f8f7fa;
+  --color-ink-100: #efedf2;
+  --color-ink-200: #e0dce6;
+  --color-ink-300: #c2bdc9;
+  --color-ink-400: #837e8a;
+  --color-ink-500: #6b666f;
+  --color-ink-600: #535253;
+  --color-ink-700: #414046;
+  --color-ink-800: #303033;
+  --color-ink-900: #27272a;
+  --color-ink-950: #18171b;
+
+  /* ── Semantic surfaces ─────────────────────────────────────────────────
+     canvas is the page. surface is content. The page never sits on white and
+     content never sits on lavender — that separation is what keeps cards
+     legible without needing heavy borders or shadows.                      */
+  --color-canvas: #f4f0f8;
+  --color-canvas-deep: #ece6f3;
+  --color-surface: #ffffff;
+  --color-surface-muted: #faf8fc;
+
+  /* ── Semantic accents ──────────────────────────────────────────────────
+     `primary` fills, `primary-ink` writes. Never swap them.                */
+  --color-primary: var(--color-magenta-600);
+  --color-primary-hover: var(--color-magenta-700);
+  --color-primary-active: var(--color-magenta-800);
+  --color-primary-ink: var(--color-magenta-700);
+  --color-primary-soft: var(--color-magenta-50);
+
+  /* ── Semantic lines ────────────────────────────────────────────────────
+     `border` is decorative (1.4:1 — rules, dividers, card edges).
+     `border-strong` bounds interactive controls, where WCAG 1.4.11 needs
+     3:1 and the border IS the control boundary.                            */
+  --color-border: var(--color-ink-200);
+  --color-border-strong: var(--color-ink-400);
+  --color-accent-soft: var(--color-lilac-300);
+
+  /* ── Feedback. Independent of the brand accent by design. ──────────────
+     success  = operating / available      warning = opening soon, caveats
+     danger   = errors                     (in-development uses lilac)      */
+  --color-success-50: #edf7f0;
+  --color-success-100: #d9edde;
+  --color-success-500: #2f8348;
+  --color-success-600: #256f3b;
+  --color-success-700: #1c5730;
+
+  --color-warning-50: #fff7e9;
+  --color-warning-100: #fdecc7;
+  --color-warning-300: #f0c469;
+  --color-warning-500: #b47c0c;
+  --color-warning-700: #8a5d0a;
+  --color-warning-900: #573a06;
+
+  --color-danger-50: #fdf2f2;
+  --color-danger-500: #c33127;
+  --color-danger-700: #98241d;
+
+  /* ── Typography ────────────────────────────────────────────────────────── */
+  /* Newsreader: editorial serif with proper Vietnamese diacritics.
+     Be Vietnam Pro: designed specifically for Vietnamese text. */
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fluid editorial scale. Clamps keep long Vietnamese headlines from
+     overflowing on small screens — Vietnamese runs ~20% longer than English. */
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.022em;
+
+  --text-h1: clamp(2rem, 1.4rem + 2.8vw, 3.25rem);
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.018em;
+
+  --text-h2: clamp(1.6rem, 1.25rem + 1.6vw, 2.35rem);
+  --text-h2--line-height: 1.17;
+  --text-h2--letter-spacing: -0.014em;
+
+  --text-h3: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
+  --text-h3--line-height: 1.28;
+  --text-h3--letter-spacing: -0.008em;
+
+  --text-lead: clamp(1.075rem, 1rem + 0.42vw, 1.3rem);
+  --text-lead--line-height: 1.62;
+
+  /* Long-form body copy. Scales with the viewport so the article measure stays
+     near 75 characters as its column widens from 100% on a phone to 776px on a
+     desktop — a fixed 17px in an 800px column would run to 94 characters. */
+  --text-body: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
+  --text-body--line-height: 1.7;
+
+  --text-overline: 0.75rem;
+  --text-overline--line-height: 1.2;
+  --text-overline--letter-spacing: 0.13em;
+
+  /* ── Layout ────────────────────────────────────────────────────────────── */
+  --spacing-gutter: 1.25rem;
+  --radius-card: 0.5rem;
+
+  /* Shadows are barely-there and tinted violet rather than black, so a raised
+     white card reads as lifted off the lavender rather than smudged. */
+  --shadow-raise: 0 1px 2px rgb(53 43 69 / 0.05), 0 6px 18px -8px rgb(53 43 69 / 0.14);
+  --shadow-lift: 0 2px 4px rgb(53 43 69 / 0.06), 0 14px 32px -12px rgb(53 43 69 / 0.2);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   BASE
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
+    background-color: var(--color-canvas);
+  }
+
+  body {
+    background-color: var(--color-canvas);
+    color: var(--color-ink-800);
+    font-family: var(--font-sans);
+    font-synthesis-weight: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-serif);
+    color: var(--color-ink-950);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* A single, consistent focus treatment everywhere. The accent reads clearly
+     against white, against the lavender canvas, and against lavender chips. */
+  :focus-visible {
+    outline: 2px solid var(--color-magenta-600);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  /* On the dark ink sections magenta-600 falls to 3.03:1. The 300 step keeps
+     the ring at 7.1:1 there. */
+  .on-dark :focus-visible {
+    outline-color: var(--color-magenta-300);
+  }
+
+  /* Anything a table of contents links to must clear the sticky header, or the
+     heading lands underneath it. 6rem = header (5rem at lg) plus breathing room. */
+  :target {
+    scroll-margin-top: 6rem;
+  }
+
+  /* Vietnamese stacked diacritics (ề, ữ, ạ) need a little more headroom than
+     Latin text; without this they can collide with descenders above. */
+  :lang(vi) h1,
+  :lang(vi) h2,
+  :lang(vi) h3 {
+    line-height: 1.22;
+  }
+
+  /* Lavender rather than magenta: a magenta selection over a paragraph is a
+     large accent field, which is exactly what the palette avoids. */
+  ::selection {
+    background-color: var(--color-accent-soft);
+    color: var(--color-ink-950);
+  }
+}
+
+@layer utilities {
+  /* Respect the OS reduced-motion setting: disable transforms and transitions
+     rather than merely shortening them. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+
+  /**
+   * Scroll reveal. See `components/ui/Reveal.tsx`.
+   *
+   * Transform only — **never opacity.** A fade looks nicer for about 300ms and
+   * costs real accessibility: mid-transition, `ink-500` over the canvas blends
+   * to #9d99a1 and measures 2.67:1, so for the length of every reveal the page
+   * carries text below the AA threshold. axe-core caught it on the mobile
+   * homepage; a reader with low vision would have caught it the same way,
+   * repeatedly, on every scroll. Moving content that is never less than fully
+   * opaque has no such state.
+   *
+   * It also makes the effect fail safe. Nothing is ever hidden, so a browser
+   * that cannot run the observer, a printer, and a reader who jumps straight to
+   * an anchor all get the complete page — the animation is purely additive.
+   *
+   * Gated on `prefers-reduced-motion` so for a reader who asked for less it does
+   * not exist, rather than merely running faster.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    @media (scripting: enabled) {
+      [data-reveal][data-visible='false'] {
+        transform: translateY(16px);
+      }
+      [data-reveal] {
+        transform: none;
+        transition: transform 0.65s var(--ease-out-soft);
+      }
+    }
+  }
+
+  /* Skip-link: visually hidden until focused. */
+  .skip-link {
+    position: absolute;
+    left: 0.75rem;
+    top: -100%;
+    z-index: 100;
+    transition: top 0.18s var(--ease-out-soft);
+  }
+  .skip-link:focus {
+    top: 0.75rem;
+  }
+}

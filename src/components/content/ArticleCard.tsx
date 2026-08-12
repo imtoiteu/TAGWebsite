@@ -1,0 +1,96 @@
+import Link from 'next/link'
+import { Motif } from '@/components/brand/Motif'
+import { cn } from '@/lib/cn'
+import type { Article } from '@/lib/content/schema'
+import { readingTimeMinutes } from '@/lib/reading-time'
+import type { Locale } from '@/lib/i18n/config'
+import { getDictionary } from '@/lib/i18n/dictionaries'
+import { formatDate } from '@/lib/format'
+import { routes } from '@/lib/routes'
+
+/**
+ * Article card.
+ *
+ * `feature` is the lead treatment for the first article in a list: a wider
+ * cover and a larger title, so an index page has a focal point instead of an
+ * undifferentiated grid. Everything else is the compact form.
+ */
+export function ArticleCard({
+  article,
+  locale,
+  feature = false,
+  className,
+}: {
+  article: Article
+  locale: Locale
+  feature?: boolean
+  className?: string
+}) {
+  const dict = getDictionary(locale)
+  const minutes = readingTimeMinutes(article.body[locale])
+
+  return (
+    <article
+      className={cn(
+        'group relative flex flex-col',
+        feature && 'sm:flex-row sm:items-start sm:gap-10',
+        className,
+      )}
+    >
+      <Link
+        href={routes.article(locale, article.slug[locale])}
+        tabIndex={-1}
+        aria-hidden="true"
+        className={cn(
+          'block overflow-hidden border border-border shadow-raise transition-shadow duration-300 group-hover:shadow-lift',
+          feature ? 'aspect-[16/10] sm:w-[46%] sm:shrink-0' : 'aspect-[16/9]',
+        )}
+      >
+        <Motif
+          seed={article.id}
+          className="size-full transition-transform duration-500 ease-[var(--ease-out-soft)] group-hover:scale-[1.05]"
+        />
+      </Link>
+
+      <div className={cn('flex flex-col', feature ? 'mt-6 sm:mt-1' : 'mt-5')}>
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-500">
+          <span className="font-semibold uppercase tracking-wider text-lilac-700">
+            {dict.resources.categories[article.category]}
+          </span>
+          <span aria-hidden="true" className="text-ink-300">
+            ·
+          </span>
+          <time dateTime={article.publishedAt}>{formatDate(article.publishedAt, locale)}</time>
+          <span aria-hidden="true" className="text-ink-300">
+            ·
+          </span>
+          <span>{dict.resources.readingTime(minutes)}</span>
+        </p>
+
+        <h3
+          className={cn(
+            'mt-3 font-medium leading-snug',
+            feature ? 'text-h2' : 'text-h3',
+          )}
+        >
+          <Link
+            href={routes.article(locale, article.slug[locale])}
+            className="rounded-sm decoration-magenta-400 decoration-2 underline-offset-4 group-hover:underline"
+          >
+            <span className="absolute inset-0" aria-hidden="true" />
+            {article.title[locale]}
+          </Link>
+        </h3>
+
+        <p
+          className={cn(
+            'mt-3 leading-relaxed text-ink-600',
+            feature ? 'max-w-prose text-base' : 'text-sm',
+          )}
+        >
+          {article.excerpt[locale]}
+        </p>
+      </div>
+    </article>
+  )
+}

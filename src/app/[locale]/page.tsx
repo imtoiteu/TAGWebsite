@@ -1,0 +1,451 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+
+import { Motif } from '@/components/brand/Motif'
+import { AreaCard } from '@/components/content/AreaCard'
+import { ArticleCard } from '@/components/content/ArticleCard'
+import { CourseCard } from '@/components/content/CourseCard'
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  programIcons,
+  type ProgramIconKey,
+} from '@/components/icons'
+import { Button } from '@/components/ui/Button'
+import { Container } from '@/components/ui/Container'
+import { Reveal } from '@/components/ui/Reveal'
+import { Section, SectionHeading } from '@/components/ui/Section'
+import { directionPoints, enrolmentSteps, positioning, principles } from '@/content/home'
+import {
+  getAreas,
+  getArticles,
+  getFeaturedCourses,
+  getProgramsByArea,
+  isAreaActive,
+} from '@/lib/content/source'
+import { isLocale, type Locale } from '@/lib/i18n/config'
+import { getDictionary } from '@/lib/i18n/dictionaries'
+import { routes } from '@/lib/routes'
+import { buildMetadata } from '@/lib/seo'
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>
+}): Promise<Metadata> {
+  const { locale } = await params
+  if (!isLocale(locale)) return {}
+
+  const isVi = locale === 'vi'
+  return buildMetadata({
+    locale,
+    path: '/',
+    title: isVi
+      ? 'Thái Anh Giang TAG — Giáo dục và Phát triển Đào tạo'
+      : 'Thai Anh Giang TAG — Educational Development and Services',
+    description: isVi
+      ? 'Công ty dịch vụ và phát triển giáo dục. Chương trình tiếng Anh theo chuẩn CEFR, lớp tối đa 12–14 học viên, kiểm tra trình độ và tư vấn lộ trình miễn phí.'
+      : 'An educational development and services company. CEFR-aligned English programs, classes capped at 12–14 learners, and a free placement assessment and pathway consultation.',
+  })
+}
+
+export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale: raw } = await params
+  if (!isLocale(raw)) notFound()
+  const locale = raw as Locale
+
+  const dict = getDictionary(locale)
+  const areas = getAreas()
+  const featuredCourses = getFeaturedCourses()
+  const articles = getArticles().slice(0, 3)
+
+  return (
+    <>
+      {/* ── Hero ──────────────────────────────────────────────────────────── */}
+      <Section spacing="loose" className="relative overflow-hidden">
+        {/* Generated linework bleeding off the corner. The one piece of pure
+            decoration on the page, and the reason the hero no longer reads as a
+            block of text on an empty field. See components/brand/Motif. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-64 -top-80 hidden size-[62rem] opacity-[0.38] lg:block xl:-right-52 xl:size-[70rem]"
+        >
+          <Motif seed="tag-hero" variant="arc" showField={false} className="size-full" />
+        </div>
+        <Container className="relative">
+          <div className="grid items-start gap-14 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-7">
+              <p className="flex items-center gap-3 text-overline font-semibold uppercase text-lilac-700">
+                <span aria-hidden="true" className="h-px w-8 bg-current opacity-60" />
+                {dict.home.heroEyebrow}
+              </p>
+
+              <h1 className="mt-6 text-display font-medium text-ink-950">
+                {dict.home.heroTitle}
+              </h1>
+
+              <p className="mt-7 max-w-xl text-lead text-ink-600">{dict.home.heroLede}</p>
+
+              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                <Button href={routes.consult(locale)} size="lg">
+                  {dict.cta.consult}
+                </Button>
+                <Button href={routes.areas(locale)} size="lg" variant="secondary">
+                  {dict.cta.exploreAreas}
+                </Button>
+              </div>
+
+              <p className="mt-5 flex items-start gap-2 text-sm text-ink-500">
+                <CheckIcon className="mt-0.5 size-4 shrink-0 text-lilac-600" />
+                {dict.home.heroNote}
+              </p>
+            </div>
+
+            {/* The three fields, in the first screen.
+                This slot previously held a CEFR ladder, which hard-coded
+                "English centre" into the most prominent position on the site.
+                The company's structure belongs here instead; the CEFR ladder
+                now lives on the English program page, where it is relevant. */}
+            <Reveal className="lg:col-span-5" delay={90}>
+              <div className="border border-border bg-surface p-6 shadow-raise sm:p-8">
+                <h2 className="font-sans text-overline font-semibold uppercase text-ink-500">
+                  {dict.areas.title}
+                </h2>
+                <ol className="mt-6 flex flex-col">
+                  {areas.map((area) => {
+                    const active = isAreaActive(area.id)
+                    const Icon = programIcons[area.icon as ProgramIconKey] ?? programIcons.language
+                    return (
+                      <li
+                        key={area.id}
+                        className="border-t border-border py-4 first:border-t-0 first:pt-0"
+                      >
+                        <Link
+                          href={routes.area(locale, area.slug[locale])}
+                          className="group flex items-start gap-3.5 rounded-sm"
+                        >
+                          <Icon
+                            className={
+                              active
+                                ? 'mt-0.5 size-5 shrink-0 text-magenta-600'
+                                : 'mt-0.5 size-5 shrink-0 text-ink-400'
+                            }
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                              <span className="text-sm font-semibold text-ink-900 underline-offset-4 group-hover:underline">
+                                {area.name[locale]}
+                              </span>
+                              <span
+                                className={
+                                  active
+                                    ? 'text-xs font-medium text-success-700'
+                                    : 'text-xs text-ink-500'
+                                }
+                              >
+                                {active ? dict.common.availableNow : dict.common.inDevelopment}
+                              </span>
+                            </span>
+                            <span className="mt-1 block text-xs leading-relaxed text-ink-600">
+                              {area.tagline[locale]}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    )
+                  })}
+                </ol>
+              </div>
+            </Reveal>
+          </div>
+        </Container>
+      </Section>
+
+      {/* ── Positioning ───────────────────────────────────────────────────
+          The claim the whole information architecture exists to support. Given
+          a quiet section of its own rather than crammed into the hero. */}
+      <Section
+        tone="ink"
+        spacing="tight"
+        aria-labelledby="positioning-heading"
+        className="relative overflow-hidden"
+      >
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-56 -bottom-64 hidden size-[42rem] opacity-30 lg:block"
+        >
+          <Motif seed="tag-positioning" variant="weave" tone="dark" showField={false} className="size-full" />
+        </div>
+        <Container className="relative">
+          <Reveal className="max-w-3xl">
+            <h2 id="positioning-heading" className="sr-only">
+              {dict.about.positioningTitle}
+            </h2>
+            <p className="font-serif text-h2 font-medium leading-snug text-white">
+              {positioning[locale].statement}
+            </p>
+            <p className="mt-6 border-l-2 border-magenta-500 pl-6 text-lead text-lilac-200">
+              {positioning[locale].support}
+            </p>
+          </Reveal>
+        </Container>
+      </Section>
+
+      {/* ── How we work ───────────────────────────────────────────────────── */}
+      {/* Deliberately not another card grid: the heading holds its position on
+          the left while the principles scroll past it, so the page changes
+          rhythm here instead of repeating the section before it. */}
+      <Section tone="surface" aria-labelledby="principles-heading">
+        <Container>
+          <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-4">
+              <SectionHeading
+                id="principles-heading"
+                eyebrow={locale === 'vi' ? 'Nguyên tắc' : 'Principles'}
+                title={dict.home.principlesTitle}
+                lede={dict.home.principlesLede}
+                className="lg:sticky lg:top-28"
+              />
+            </div>
+
+            <ul className="flex flex-col lg:col-span-8">
+              {principles.map((principle, index) => (
+                <Reveal
+                  as="li"
+                  key={principle.title.en}
+                  delay={index * 60}
+                  className="group flex gap-6 border-t border-border py-8 first:border-t-0 first:pt-0 sm:gap-8"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="mt-1 font-serif text-3xl font-medium leading-none text-lilac-700 transition-colors duration-300 group-hover:text-magenta-600"
+                  >
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <div>
+                    <h3 className="text-h3 font-medium leading-snug">{principle.title[locale]}</h3>
+                    <p className="mt-3 text-[0.9375rem] leading-relaxed text-ink-600">
+                      {principle.body[locale]}
+                    </p>
+                  </div>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
+        </Container>
+      </Section>
+
+      {/* ── Featured courses ──────────────────────────────────────────────── */}
+      <Section aria-labelledby="courses-heading">
+        <Container>
+          <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+            <SectionHeading
+              id="courses-heading"
+              eyebrow={locale === 'vi' ? 'Tuyển sinh' : 'Enrolment'}
+              title={dict.home.coursesTitle}
+              lede={dict.home.coursesLede}
+            />
+          </div>
+
+          <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+            {featuredCourses.map((course, index) => (
+              <Reveal key={course.id} delay={index * 80} className="flex">
+                <CourseCard course={course} locale={locale} className="w-full" />
+              </Reveal>
+            ))}
+          </div>
+
+          <p className="mt-10">
+            <Link
+              href={routes.areas(locale)}
+              className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+            >
+              {dict.common.viewAll}
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </p>
+        </Container>
+      </Section>
+
+      {/* ── The three fields ──────────────────────────────────────────────
+          Placed above the featured courses: a visitor should understand the
+          company before being sold a course. Each field is an equal peer. */}
+      <Section tone="sunk" aria-labelledby="areas-heading">
+        <Container>
+          <SectionHeading
+            id="areas-heading"
+            eyebrow={locale === 'vi' ? 'Lĩnh vực' : 'What we do'}
+            title={dict.home.areasTitle}
+            lede={dict.home.areasLede}
+          />
+
+          <div className="mt-12 grid gap-6 lg:grid-cols-3">
+            {areas.map((area, index) => (
+              <Reveal key={area.id} delay={index * 80} className="flex">
+                <AreaCard
+                  area={area}
+                  programs={getProgramsByArea(area.id)}
+                  isActive={isAreaActive(area.id)}
+                  locale={locale}
+                  featured={isAreaActive(area.id)}
+                  className="w-full"
+                />
+              </Reveal>
+            ))}
+          </div>
+
+          <p className="mt-10">
+            <Link
+              href={routes.areas(locale)}
+              className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+            >
+              {dict.common.viewAll}
+              <ArrowRightIcon className="size-4" />
+            </Link>
+          </p>
+        </Container>
+      </Section>
+
+      {/* ── How to begin ──────────────────────────────────────────────────── */}
+      <Section aria-labelledby="path-heading">
+        <Container>
+          <SectionHeading
+            id="path-heading"
+            eyebrow={locale === 'vi' ? 'Quy trình' : 'Process'}
+            title={dict.home.pathTitle}
+            lede={dict.home.pathLede}
+          />
+
+          <ol className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            {enrolmentSteps.map((step, index) => (
+              <li key={step.title.en} className="relative">
+                <div className="flex items-center gap-3">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-sans text-sm font-semibold text-white">
+                    {index + 1}
+                  </span>
+                  {/* Connector rule, hidden on the last item and on small screens. */}
+                  {index < enrolmentSteps.length - 1 ? (
+                    <span
+                      aria-hidden="true"
+                      className="hidden h-px flex-1 bg-border lg:block"
+                    />
+                  ) : null}
+                </div>
+                <h3 className="mt-5 text-h3 font-medium leading-snug">{step.title[locale]}</h3>
+                <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-ink-600">
+                  {step.body[locale]}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </Section>
+
+      {/* ── Direction (dark) ──────────────────────────────────────────────── */}
+      <Section tone="ink" aria-labelledby="direction-heading">
+        <Container>
+          <div className="grid gap-14 lg:grid-cols-12 lg:gap-16">
+            <div className="lg:col-span-5">
+              <SectionHeading
+                id="direction-heading"
+                eyebrow={locale === 'vi' ? 'Định hướng' : 'Direction'}
+                title={dict.home.directionTitle}
+                lede={dict.home.directionLede}
+                tone="dark"
+              />
+              <p className="mt-8">
+                <Link
+                  href={routes.about(locale)}
+                  className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-300 underline-offset-4 hover:underline"
+                >
+                  {locale === 'vi' ? 'Tìm hiểu về TAG' : 'More about TAG'}
+                  <ArrowRightIcon className="size-4" />
+                </Link>
+              </p>
+            </div>
+
+            <ul className="lg:col-span-7">
+              {directionPoints.map((point, index) => (
+                <Reveal
+                  as="li"
+                  key={point.title.en}
+                  delay={index * 70}
+                  className="border-t border-lilac-800 py-6 first:border-t-0 first:pt-0 last:pb-0"
+                >
+                  <h3 className="font-serif text-h3 font-medium text-white">
+                    {point.title[locale]}
+                  </h3>
+                  <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-lilac-300">
+                    {point.body[locale]}
+                  </p>
+                </Reveal>
+              ))}
+            </ul>
+          </div>
+        </Container>
+      </Section>
+
+      {/* ── Writing ───────────────────────────────────────────────────────── */}
+      {articles.length > 0 ? (
+        <Section aria-labelledby="writing-heading">
+          <Container>
+            <SectionHeading
+              id="writing-heading"
+              eyebrow={locale === 'vi' ? 'Tài nguyên' : 'Resources'}
+              title={dict.home.resourcesTitle}
+              lede={dict.home.resourcesLede}
+            />
+
+            {/* One lead article, two supporting: an index of three equal cards
+                gives the eye nowhere to land. */}
+            <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-12">
+              <Reveal className="lg:col-span-7">
+                {articles[0] ? (
+                  <ArticleCard article={articles[0]} locale={locale} feature />
+                ) : null}
+              </Reveal>
+              <div className="flex flex-col gap-10 lg:col-span-5">
+                {articles.slice(1).map((article, index) => (
+                  <Reveal key={article.id} delay={(index + 1) * 80}>
+                    <ArticleCard article={article} locale={locale} />
+                  </Reveal>
+                ))}
+              </div>
+            </div>
+
+            <p className="mt-10">
+              <Link
+                href={routes.resources(locale)}
+                className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+              >
+                {dict.common.viewAll}
+                <ArrowRightIcon className="size-4" />
+              </Link>
+            </p>
+          </Container>
+        </Section>
+      ) : null}
+
+      {/* ── Closing CTA ───────────────────────────────────────────────────── */}
+      <Section tone="sunk" spacing="tight" aria-labelledby="cta-heading">
+        <Container width="narrow">
+          <div className="border-t-2 border-magenta-600 bg-surface p-8 sm:p-12 shadow-raise">
+            <h2 id="cta-heading" className="text-h2 font-medium">
+              {dict.home.ctaTitle}
+            </h2>
+            <p className="mt-4 text-lead text-ink-600">{dict.home.ctaBody}</p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
+              <Button href={routes.consult(locale)} size="lg">
+                {dict.cta.consult}
+              </Button>
+              <Button href={routes.contact(locale)} size="lg" variant="secondary">
+                {dict.cta.contactUs}
+              </Button>
+            </div>
+          </div>
+        </Container>
+      </Section>
+    </>
+  )
+}
