@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { brand } from './brand'
-import { company, f, siteUrl } from './site-config'
+import { f, siteUrl } from './site-config'
+import { getSettings } from './settings/store'
 import { defaultLocale, localeTags, locales, localePath, type Locale } from './i18n/config'
 
 /**
@@ -15,7 +16,7 @@ import { defaultLocale, localeTags, locales, localePath, type Locale } from './i
  *
  * `path` is the canonical, locale-agnostic path (e.g. `/programs/english`).
  */
-export function buildMetadata({
+export async function buildMetadata({
   locale,
   path,
   title,
@@ -31,7 +32,7 @@ export function buildMetadata({
   type?: 'website' | 'article'
   publishedTime?: string
   noIndex?: boolean
-}): Metadata {
+}): Promise<Metadata> {
   const canonical = `${siteUrl}${localePath(locale, path)}`
 
   // hreflang must list every alternate INCLUDING the current page, plus an
@@ -42,7 +43,8 @@ export function buildMetadata({
   }
   languages['x-default'] = `${siteUrl}${localePath(defaultLocale, path)}`
 
-  const siteName = f(company.brandNameFull)
+  const settings = await getSettings()
+  const siteName = f(settings.brandNameFull)
 
   return {
     // Set on every page, not only the layout: a page-level `metadata` export
@@ -99,8 +101,10 @@ export const manifestUrl = '/manifest.webmanifest'
  * Composes a page title with the brand suffix.
  * The homepage passes `bare` so it does not read "TAG | TAG".
  */
-export function pageTitle(title: string, bare = false): string {
-  return bare ? title : `${title} | ${f(company.brandName)}`
+export async function pageTitle(title: string, bare = false): Promise<string> {
+  if (bare) return title
+  const settings = await getSettings()
+  return `${title} | ${f(settings.brandName)}`
 }
 
 // ── Structured data ──────────────────────────────────────────────────────────
@@ -111,31 +115,32 @@ export function pageTitle(title: string, bare = false): string {
 
 type JsonLd = Record<string, unknown>
 
-export function organizationJsonLd(locale: Locale): JsonLd {
-  const social = f(company.social)
+export async function organizationJsonLd(locale: Locale): Promise<JsonLd> {
+  const settings = await getSettings()
+  const social = f(settings.social)
   const sameAs = Object.values(social).filter((url): url is string => Boolean(url))
 
   return {
     '@context': 'https://schema.org',
     '@type': 'EducationalOrganization',
     '@id': `${siteUrl}/#organization`,
-    name: locale === 'vi' ? f(company.legalNameVi) : f(company.legalNameEn),
-    alternateName: f(company.shortName),
+    name: locale === 'vi' ? f(settings.legalNameVi) : f(settings.legalNameEn),
+    alternateName: f(settings.shortName),
     url: `${siteUrl}${localePath(locale, '/')}`,
-    telephone: f(company.phone),
-    email: f(company.email),
+    telephone: f(settings.phone),
+    email: f(settings.email),
     address: {
       '@type': 'PostalAddress',
-      streetAddress: f(company.addressLine),
-      addressLocality: f(company.addressCity),
-      addressCountry: f(company.addressCountryCode),
+      streetAddress: f(settings.addressLine),
+      addressLocality: f(settings.addressCity),
+      addressCountry: f(settings.addressCountryCode),
     },
     geo: {
       '@type': 'GeoCoordinates',
-      latitude: f(company.latitude),
-      longitude: f(company.longitude),
+      latitude: f(settings.latitude),
+      longitude: f(settings.longitude),
     },
-    openingHoursSpecification: f(company.openingHours).map((slot) => ({
+    openingHoursSpecification: f(settings.openingHours).map((slot) => ({
       '@type': 'OpeningHoursSpecification',
       dayOfWeek: slot.days,
       opens: slot.opens,

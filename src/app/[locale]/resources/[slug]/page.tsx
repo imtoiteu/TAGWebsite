@@ -10,7 +10,7 @@ import { Prose } from '@/components/content/Prose'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import { getArticleBySlug, getArticles, getRelatedArticles, getTeacherById } from '@/lib/content/source'
+import { getContent, getStaticContent } from '@/lib/content/source'
 import { formatDate } from '@/lib/format'
 import { isLocale, locales, localePath, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
@@ -27,9 +27,10 @@ import { siteUrl } from '@/lib/site-config'
  */
 const MIN_HEADINGS_FOR_CONTENTS = 3
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const content = await getStaticContent()
   return locales.flatMap((locale) =>
-    getArticles().map((article) => ({ locale, slug: article.slug[locale] })),
+    content.getArticles().map((article) => ({ locale, slug: article.slug[locale] })),
   )
 }
 
@@ -41,13 +42,14 @@ export async function generateMetadata({
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
 
-  const article = getArticleBySlug(locale, slug)
+  const content = await getContent()
+  const article = content.getArticleBySlug(locale, slug)
   if (!article) return {}
 
   return buildMetadata({
     locale,
     path: `/resources/${article.slug[locale]}`,
-    title: pageTitle(article.seo[locale].title),
+    title: await pageTitle(article.seo[locale].title),
     description: article.seo[locale].description,
     type: 'article',
     publishedTime: article.publishedAt,
@@ -63,14 +65,15 @@ export default async function ArticlePage({
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
 
-  const article = getArticleBySlug(locale, slug)
+  const content = await getContent()
+  const article = content.getArticleBySlug(locale, slug)
   if (!article) notFound()
 
   const dict = getDictionary(locale)
-  const author = article.authorId ? getTeacherById(article.authorId) : undefined
+  const author = article.authorId ? content.getTeacherById(article.authorId) : undefined
   const authorName = author?.name ?? dict.resources.byTag
   const minutes = readingTimeMinutes(article.body[locale])
-  const related = getRelatedArticles(article.id, 3)
+  const related = content.getRelatedArticles(article.id, 3)
   const headings = proseHeadings(article.body[locale])
 
   const crumbs = [

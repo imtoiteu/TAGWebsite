@@ -34,6 +34,14 @@ export const adminNav: readonly AdminNavItem[] = [
     permission: 'enquiries:read',
     matchPrefix: true,
   },
+  { href: adminRoutes.content, label: 'Nội dung', permission: 'content:read', matchPrefix: true },
+  { href: adminRoutes.settings, label: 'Cấu hình', permission: 'content:read', matchPrefix: true },
+  {
+    href: adminRoutes.checklist,
+    label: 'Trước khi ra mắt',
+    permission: 'content:read',
+    matchPrefix: true,
+  },
   { href: adminRoutes.users, label: 'Tài khoản', permission: 'users:manage', matchPrefix: true },
   { href: adminRoutes.audit, label: 'Nhật ký', permission: 'audit:read' },
 ]

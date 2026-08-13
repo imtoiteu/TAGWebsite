@@ -1,39 +1,43 @@
 # Pre-launch checklist
 
-Everything on this page is **not real data**. Work top to bottom.
+> **The live checklist is now `/admin/checklist` in the admin portal.**
+>
+> Content and company details moved into the database — see
+> [`CONTENT.md`](CONTENT.md). That screen reads the actual data and orders it by
+> consequence, putting demo content that is *published right now* first. This
+> file remains as the background reasoning and covers the items the portal
+> cannot see: legal text, brand assets and environment variables.
 
-A development-only banner lists outstanding company fields on every page and
-disappears by itself once `src/lib/site-config.ts` has no `placeholder` entries
-left. It never renders in production, so this checklist is the authority.
+Everything described below as placeholder data is **not real**. Work top to
+bottom.
 
-To find anything still outstanding:
-
-```bash
-grep -rn "PLACEHOLDER" src/
-```
+A development-only banner lists unverified company fields on every page and
+disappears once every field is marked verified at `/admin/settings`. It never
+renders in production.
 
 ---
 
 ## 1. Company details — **blocking**
 
-`src/lib/site-config.ts`
+Edit these at **`/admin/settings`**, and tick “Đã xác minh” on each one.
+(`src/lib/site-config.ts` now holds only the initial defaults the database was
+seeded from; editing it changes nothing a visitor sees.)
 
-Each field is wrapped as `placeholder(...)` or `verified(...)`. Replace the
-value **and** change the wrapper to `verified(...)`.
+Registration details were supplied on 13/08/2026 and are now `verified`. What
+remains outstanding:
 
 | Field                            | Currently                       | Where it shows                          |
 | -------------------------------- | ------------------------------- | --------------------------------------- |
-| `phone` / `phoneHref`            | `+84 000 000 000`               | Header, footer, contact, form success    |
-| `email`                          | `lienhe@thaianhgiang.example`   | Footer, contact                          |
-| `addressLine` / `addressCity`    | `Số 00, Đường ABC…`             | Footer, contact, JSON-LD                 |
-| `latitude` / `longitude`         | Ho Chi Minh City centre         | `LocalBusiness` structured data          |
-| `businessRegistrationNumber`     | `0000000000`                    | Footer legal block, About                |
-| `businessRegistrationAuthority`  | Placeholder DPI name            | Footer legal block, About                |
-| `businessRegistrationDate`       | `2024-01-01`                    | About                                    |
-| `taxCode`                        | `0000000000`                    | Footer, About                            |
-| `legalRepresentative`            | `Nguyễn Văn A`                  | About                                    |
+| `latitude` / `longitude`         | Approx. ward centroid, Hà Nội   | `LocalBusiness` structured data          |
+| `businessRegistrationAuthority`  | Expected Hà Nội DPI wording     | Footer legal block, About                |
 | `openingHours`                   | Mon–Fri 08:00–21:00, weekend    | Contact, structured data                 |
 | `social`                         | All empty                       | Footer (each empty URL hides its link)   |
+
+Already filled in and `verified`: `phone` / `phoneHref`, `email`, `addressLine`,
+`addressCity`, `businessRegistrationNumber`, `businessRegistrationDate`,
+`legalRepresentative` and `taxCode` (which is the same number as the business
+registration number — under Vietnamese law the mã số doanh nghiệp serves as the
+mã số thuế).
 
 > The business registration number in the footer is a Vietnamese convention and
 > a genuine trust signal for local visitors. Do not remove the block — fill it in.
@@ -44,17 +48,17 @@ Company **names** are already `verified` — they came from the brief.
 
 ## 2. Teacher profiles — **blocking**
 
-`src/content/teachers.ts`
+Edit at **`/admin/content/teachers`**.
 
-The four profiles describe **people who do not exist**, and each `credentials`
-array contains a literal `PLACEHOLDER` entry. Publishing them as real staff is a
-false credential claim.
+The seven profiles describe **people who do not exist**. Publishing them as real
+staff is a false credential claim. All seven are marked `demo`, so
+`/admin/checklist` lists them and flags that they are currently published.
 
 Either:
 
-- replace with genuine profiles, with each person's consent, and verified
+- replace with genuine profiles, with each person’s consent, and verified
   qualifications; or
-- **empty the array** — the Teachers page and every teacher block degrades to a
+- **archive all seven** — the Teachers page and every teacher block degrades to a
   proper empty state, and the site remains coherent.
 
 ---
@@ -83,7 +87,7 @@ Update `lastUpdated` when the reviewed text lands.
 
 ## 4. Course operational facts — **verify before launch**
 
-`src/content/courses.ts`
+Edit at **`/admin/content/courses`**.
 
 Durations, weekly hours, class-size caps and delivery modes are *structurally
 realistic defaults*, not confirmed policy. They appear prominently on every
@@ -99,7 +103,7 @@ Confirm each against how TAG actually intends to operate:
 | Tiếng Anh thiếu niên   | 16    | 3      | 14        |
 | Tiếng Anh công sở      | 10    | 3      | 12        |
 
-Also review the FAQ answers in `src/content/faqs.ts` — `faq-missed-class` and
+Also review the FAQ answers at `/admin/content/faqs` — `faq-missed-class` and
 `faq-trial` commit the company to specific undertakings (make-up sessions, a
 free trial lesson).
 
@@ -110,19 +114,21 @@ free trial lesson).
 All courses are `tuition: { mode: 'consult' }`, which renders "discussed after
 your placement assessment". This is honest and matches local market norms.
 
-To publish a price, switch an entry to:
+To publish a price, edit the course's **Học phí** field at
+`/admin/content/courses` — it is one of the JSON fields (see
+[`CONTENT.md`](CONTENT.md) § 5) — to:
 
-```ts
-tuition: {
-  mode: 'range',
-  currency: 'VND',
-  min: 3_200_000,
-  max: 4_800_000,
-  note: { vi: '…', en: '…' },   // optional
+```json
+{
+  "mode": "range",
+  "currency": "VND",
+  "min": 3200000,
+  "max": 4800000,
+  "note": { "vi": "…", "en": "…" }
 }
 ```
 
-The UI already renders both forms.
+`note` is optional. The UI already renders both forms.
 
 ---
 

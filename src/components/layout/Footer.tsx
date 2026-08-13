@@ -1,11 +1,12 @@
+import { getSettings } from '@/lib/settings/store'
 import Link from 'next/link'
 import { MailIcon, PhoneIcon, PinIcon } from '@/components/icons'
 import { Container } from '@/components/ui/Container'
-import { getActivePrograms, getCoursesByProgram } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import type { Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
-import { company, f } from '@/lib/site-config'
+import { f } from '@/lib/site-config'
 import { BrandLockup } from '@/components/brand/BrandLockup'
 
 /**
@@ -16,11 +17,15 @@ import { BrandLockup } from '@/components/brand/BrandLockup'
  * its absence is noticed. It renders from `site-config` so it updates in one
  * place once the real registration details are supplied.
  */
-export function Footer({ locale }: { locale: Locale }) {
+export async function Footer({ locale }: { locale: Locale }) {
   const dict = getDictionary(locale)
   const year = new Date().getFullYear()
-  const activePrograms = getActivePrograms()
-  const courses = activePrograms.flatMap((program) => getCoursesByProgram(program.id)).slice(0, 5)
+  const content = await getContent()
+  const settings = await getSettings()
+  const activePrograms = content.getActivePrograms()
+  const courses = activePrograms
+    .flatMap((program) => content.getCoursesByProgram(program.id))
+    .slice(0, 5)
 
   const exploreLinks = [
     { href: routes.about(locale), label: dict.nav.about },
@@ -31,7 +36,7 @@ export function Footer({ locale }: { locale: Locale }) {
     { href: routes.contact(locale), label: dict.nav.contact },
   ]
 
-  const social = f(company.social)
+  const social = f(settings.social)
   const socialLinks = (
     [
       ['Facebook', social.facebook],
@@ -112,27 +117,27 @@ export function Footer({ locale }: { locale: Locale }) {
               <li className="flex gap-3">
                 <PhoneIcon className="mt-0.5 size-4 shrink-0 text-lilac-400" />
                 <a
-                  href={`tel:${f(company.phoneHref)}`}
+                  href={`tel:${f(settings.phoneHref)}`}
                   className="rounded-lg underline-offset-4 hover:text-white hover:underline"
                 >
-                  {f(company.phone)}
+                  {f(settings.phone)}
                 </a>
               </li>
               <li className="flex gap-3">
                 <MailIcon className="mt-0.5 size-4 shrink-0 text-lilac-400" />
                 <a
-                  href={`mailto:${f(company.email)}`}
+                  href={`mailto:${f(settings.email)}`}
                   className="rounded-lg break-all underline-offset-4 hover:text-white hover:underline"
                 >
-                  {f(company.email)}
+                  {f(settings.email)}
                 </a>
               </li>
               <li className="flex gap-3">
                 <PinIcon className="mt-0.5 size-4 shrink-0 text-lilac-400" />
                 <address className="not-italic leading-relaxed text-lilac-200">
-                  {f(company.addressLine)}
+                  {f(settings.addressLine)}
                   <br />
-                  {f(company.addressCity)}, {f(company.addressCountry)}
+                  {f(settings.addressCity)}, {f(settings.addressCountry)}
                 </address>
               </li>
             </ul>
@@ -143,17 +148,17 @@ export function Footer({ locale }: { locale: Locale }) {
         <div className="border-t border-lilac-800/70 py-8">
           <h2 className="sr-only">{dict.footer.legalTitle}</h2>
           <p className="text-sm font-medium text-lilac-200">
-            {locale === 'vi' ? f(company.legalNameVi) : f(company.legalNameEn)}
+            {locale === 'vi' ? f(settings.legalNameVi) : f(settings.legalNameEn)}
           </p>
           <p className="mt-2 max-w-3xl text-xs leading-relaxed text-lilac-400">
-            {dict.footer.businessRegistration} {f(company.businessRegistrationNumber)}{' '}
-            {dict.footer.issuedBy} {f(company.businessRegistrationAuthority)}.{' '}
-            {dict.footer.taxCode}: {f(company.taxCode)}.
+            {dict.footer.businessRegistration} {f(settings.businessRegistrationNumber)}{' '}
+            {dict.footer.issuedBy} {f(settings.businessRegistrationAuthority)}.{' '}
+            {dict.footer.taxCode}: {f(settings.taxCode)}.
           </p>
 
           <div className="mt-6 flex flex-col gap-4 border-t border-lilac-800/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-xs text-lilac-400">
-              {dict.footer.rights(year, f(company.shortName))}
+              {dict.footer.rights(year, f(settings.shortName))}
             </p>
             <ul className="flex gap-6">
               <li>

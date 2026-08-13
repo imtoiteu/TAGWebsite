@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   index,
+  integer,
   jsonb,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -15,16 +17,20 @@ import {
  *  THE ADMIN DATABASE
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * Four tables, and a deliberate split in what each is allowed to change:
+ * Seven tables, and a deliberate split in what each is allowed to change:
  *
- *   enquiries      What a visitor submitted. IMMUTABLE except for the fields
- *                  staff own — status, assignment. The submission itself is a
- *                  record of what was actually sent, so a typo is corrected in
- *                  a note, never by editing the row.
- *   admin_users    Who may use the portal, and as what. Identity comes from
- *                  Clerk; authority comes from here. See lib/admin/permissions.
- *   enquiry_notes  Append-only staff commentary.
- *   audit_events   Append-only record of who did what.
+ *   enquiries         What a visitor submitted. IMMUTABLE except for the fields
+ *                     staff own — status, assignment. The submission itself is a
+ *                     record of what was actually sent, so a typo is corrected in
+ *                     a note, never by editing the row.
+ *   admin_users       Who may use the portal, and as what. Identity comes from
+ *                     Clerk; authority comes from here. See lib/admin/permissions.
+ *   enquiry_notes     Append-only staff commentary.
+ *   audit_events      Append-only record of who did what.
+ *   content_documents Every editable public-facing entity — teachers, programs,
+ *                     courses, articles, FAQs and the rest. See its own note.
+ *   site_settings     Company facts and site-wide defaults. One row.
+ *   media_assets      Uploaded imagery, so a photo is never a path in a .ts file.
  *
  * ── Why columns are `text` with a CHECK, not a Postgres enum ────────────────
  *
@@ -217,9 +223,207 @@ export const auditEvents = pgTable(
   ],
 )
 
+// ── Managed content ─────────────────────────────────────────────────────────
+
+/**
+ * ═══════════════════════════════════════════════════════════════════════════
+ *  CONTENT DOCUMENTS
+ * ═══════════════════════════════════════════════════════════════════════════
+ *
+ * Every public-facing entity that staff need to edit lives in this one table,
+ * keyed by `(type, id)`.
+ *
+ * ── Why one table and a jsonb body, not nine normalised tables ──────────────
+ *
+ * The entity shapes are already defined, validated and documented as Zod
+ * schemas in `lib/content/schema.ts`, and `lib/content/repository.ts` states
+ * outright that those schemas are "the contract between the data source and the
+ * UI" and should survive a move to a database. Splitting each one into columns
+ * would duplicate that contract in a second place and guarantee the two drift.
+ *
+ * It also would not buy the usual benefit. Relations here are already expressed
+ * as arrays of string ids INSIDE the documents — `teacherIds`, `faqIds`,
+ * `programIds` — because content is authored, not transacted. There are no
+ * foreign keys to gain and no joins to speed up: the whole corpus is a few
+ * hundred rows, read in bulk, and rendered as static pages.
+ *
+ * What genuinely needs to be queryable is lifted OUT of the body into real
+ * columns — lifecycle, slug, ordering, provenance, schedule — because those are
+ * what the public site filters on and what the admin list sorts and searches
+ * by. The body holds the rest, validated by Zod on the way in AND on the way
+ * out, so a hand-edited row cannot render a broken page.
+ *
+ * ── Lifecycle is not the same thing as status ──────────────────────────────
+ *
+ * `lifecycle` is EDITORIAL: has this been published to the public site.
+ * `data.status` (on programs and courses) is COMMERCIAL: is this offering
+ * enrolling, coming soon, in development, interest-only — see lib/status.ts.
+ *
+ * They are independent, and conflating them would be a real defect: an editor
+ * has to be able to publish a page that says "in development", and to hold an
+ * unfinished edit to a currently-enrolling course back as a draft.
+ */
+
+export const contentTypes = [
+  'area',
+  'program',
+  'course',
+  'pathway',
+  'destination',
+  'teacher',
+  'article',
+  'testimonial',
+  'faq',
+] as const
+export type ContentType = (typeof contentTypes)[number]
+
+/**
+ * The editorial lifecycle.
+ *
+ * `scheduled` carries a `scheduled_for` timestamp and becomes publicly visible
+ * once that moment passes — evaluated at read time rather than by a cron job,
+ * so there is no background worker to keep alive and no window in which a
+ * scheduled item is late because a job did not fire.
+ */
+export const contentLifecycles = ['draft', 'scheduled', 'published', 'archived'] as const
+export type ContentLifecycle = (typeof contentLifecycles)[number]
+
+/** Mirrors `lib/content/provenance.ts`. Kept as a column so it can be filtered. */
+export const contentProvenances = ['demo', 'draft', 'verified'] as const
+export type ContentProvenance = (typeof contentProvenances)[number]
+
+export const contentDocuments = pgTable(
+  'content_documents',
+  {
+    type: text('type', { enum: contentTypes }).notNull(),
+    /**
+     * The entity's own slug-shaped id (`gv-nguyen-minh-anh`, `english`), NOT a
+     * uuid. It is what every cross-reference in the corpus already points at —
+     * `teacherIds: ['gv-david-carter']` — so making it the key means the
+     * existing content imports without rewriting a single relation.
+     */
+    id: text('id').notNull(),
+
+    /** The entity, validated against its Zod schema in `lib/content/schema.ts`. */
+    data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+
+    lifecycle: text('lifecycle', { enum: contentLifecycles }).notNull().default('draft'),
+    provenance: text('provenance', { enum: contentProvenances }).notNull().default('demo'),
+
+    /** Display order within the type. Mirrors `data.order` where the schema has one. */
+    sortOrder: integer('sort_order').notNull().default(0),
+
+    /**
+     * Lifted out of the body so a slug collision is a database error rather
+     * than something the public site discovers by serving two pages on one URL.
+     * Null for types that have no route of their own (FAQs, testimonials).
+     */
+    slugVi: text('slug_vi'),
+    slugEn: text('slug_en'),
+
+    /**
+     * Diacritic-folded haystack built from the document's own text at write
+     * time by `lib/content/store.ts`. Same reasoning as `enquiries.search_text`:
+     * Postgres's `unaccent` does not map `đ` to `d`, so folding in the
+     * application is what makes searching "dai" find "Đại".
+     */
+    searchText: text('search_text').notNull().default(''),
+
+    /** When it first went public. Null while it never has. */
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    /** Set with `lifecycle = 'scheduled'`. */
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }),
+
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+
+    updatedById: uuid('updated_by_id').references(() => adminUsers.id, { onDelete: 'set null' }),
+    /** Copied at write time — same reasoning as the audit trail. */
+    updatedByName: text('updated_by_name'),
+  },
+  (table) => [
+    primaryKey({ columns: [table.type, table.id] }),
+    check('content_documents_lifecycle_check', oneOf('lifecycle', contentLifecycles)),
+    check('content_documents_provenance_check', oneOf('provenance', contentProvenances)),
+    check('content_documents_type_check', oneOf('type', contentTypes)),
+    /**
+     * A scheduled document without a date would never publish and never show as
+     * overdue — it would simply be invisible, which is the worst failure mode a
+     * publishing system has.
+     */
+    check(
+      'content_documents_scheduled_needs_date',
+      sql`("lifecycle" <> 'scheduled') or ("scheduled_for" is not null)`,
+    ),
+
+    index('content_documents_type_lifecycle_idx').on(table.type, table.lifecycle),
+    index('content_documents_type_order_idx').on(table.type, table.sortOrder),
+    index('content_documents_search_text_idx').using(
+      'gin',
+      sql`${table.searchText} gin_trgm_ops`,
+    ),
+    /**
+     * Unique per type, not globally: a program and an article may both be
+     * reachable at `/tieng-anh` only if they are on different route segments,
+     * and they are. Nulls do not collide in Postgres, so the types without
+     * routes are unaffected.
+     */
+    uniqueIndex('content_documents_slug_vi_idx').on(table.type, table.slugVi),
+    uniqueIndex('content_documents_slug_en_idx').on(table.type, table.slugEn),
+  ],
+)
+
+/**
+ * Site-wide settings — company facts, SEO defaults, footer copy.
+ *
+ * One row, `id = 'site'`. Modelled as a singleton document rather than a
+ * key/value table because these values are read together on every single page
+ * render: a key/value shape turns one round trip into one per field, or into a
+ * pivot that has to be reassembled and revalidated anyway.
+ */
+export const siteSettings = pgTable('site_settings', {
+  id: text('id').primaryKey().default('site'),
+  data: jsonb('data').$type<Record<string, unknown>>().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedById: uuid('updated_by_id').references(() => adminUsers.id, { onDelete: 'set null' }),
+  updatedByName: text('updated_by_name'),
+})
+
+/**
+ * Uploaded imagery.
+ *
+ * Deliberately a registry, not a digital asset manager. Its whole job is that a
+ * teacher's photo is a row an editor can replace rather than a string in a
+ * TypeScript file that only a developer can change. Bytes live wherever `url`
+ * points; this table records what exists, what it depicts and who put it there.
+ */
+export const mediaAssets = pgTable(
+  'media_assets',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    url: text('url').notNull(),
+    /** Localized alternative text. Required — an image with no alt text fails WCAG 1.1.1. */
+    alt: jsonb('alt').$type<Record<string, string>>().notNull(),
+    /** Free-form grouping for the picker: 'teacher', 'article', 'brand'. */
+    kind: text('kind').notNull().default('general'),
+    width: integer('width'),
+    height: integer('height'),
+    byteSize: integer('byte_size'),
+    mimeType: text('mime_type'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    uploadedById: uuid('uploaded_by_id').references(() => adminUsers.id, { onDelete: 'set null' }),
+    uploadedByName: text('uploaded_by_name'),
+  },
+  (table) => [index('media_assets_kind_idx').on(table.kind, table.createdAt.desc())],
+)
+
 // ── Inferred row types ──────────────────────────────────────────────────────
 
 export type AdminUserRow = typeof adminUsers.$inferSelect
+export type ContentDocumentRow = typeof contentDocuments.$inferSelect
+export type NewContentDocumentRow = typeof contentDocuments.$inferInsert
+export type SiteSettingsRow = typeof siteSettings.$inferSelect
+export type MediaAssetRow = typeof mediaAssets.$inferSelect
 export type EnquiryRow = typeof enquiries.$inferSelect
 export type NewEnquiryRow = typeof enquiries.$inferInsert
 export type EnquiryNoteRow = typeof enquiryNotes.$inferSelect

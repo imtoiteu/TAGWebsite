@@ -18,15 +18,7 @@ import { Accordion, AccordionItem } from '@/components/ui/Accordion'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import {
-  getAreaById,
-  getCourseBySlug,
-  getCourses,
-  getCoursesByProgram,
-  getFaqsByIds,
-  getProgramById,
-  getTeachersByIds,
-} from '@/lib/content/source'
+import { getContent, getStaticContent } from '@/lib/content/source'
 import { formatVnd } from '@/lib/format'
 import { isLocale, locales, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
@@ -35,9 +27,10 @@ import { breadcrumbJsonLd, buildMetadata, courseJsonLd, faqJsonLd, pageTitle } f
 import { siteUrl } from '@/lib/site-config'
 import { localePath } from '@/lib/i18n/config'
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const content = await getStaticContent()
   return locales.flatMap((locale) =>
-    getCourses().map((course) => ({ locale, slug: course.slug[locale] })),
+    content.getCourses().map((course) => ({ locale, slug: course.slug[locale] })),
   )
 }
 
@@ -49,13 +42,14 @@ export async function generateMetadata({
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
 
-  const course = getCourseBySlug(locale, slug)
+  const content = await getContent()
+  const course = content.getCourseBySlug(locale, slug)
   if (!course) return {}
 
   return buildMetadata({
     locale,
     path: `/courses/${course.slug[locale]}`,
-    title: pageTitle(course.seo[locale].title),
+    title: await pageTitle(course.seo[locale].title),
     description: course.seo[locale].description,
   })
 }
@@ -69,14 +63,15 @@ export default async function CoursePage({
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
 
-  const course = getCourseBySlug(locale, slug)
+  const content = await getContent()
+  const course = content.getCourseBySlug(locale, slug)
   if (!course) notFound()
 
   const dict = getDictionary(locale)
-  const program = getProgramById(course.programId)
-  const teachers = getTeachersByIds(course.teacherIds)
-  const faqs = getFaqsByIds(course.faqIds)
-  const related = getCoursesByProgram(course.programId).filter((c) => c.id !== course.id).slice(0, 3)
+  const program = content.getProgramById(course.programId)
+  const teachers = content.getTeachersByIds(course.teacherIds)
+  const faqs = content.getFaqsByIds(course.faqIds)
+  const related = content.getCoursesByProgram(course.programId).filter((c) => c.id !== course.id).slice(0, 3)
 
   const deliveryLabels: Record<string, string> = {
     'in-person': dict.course.delivery_inPerson,
@@ -118,7 +113,7 @@ export default async function CoursePage({
   // Home → What we do → Area → Program → Course. The full chain means every
   // course page states which field of the company it belongs to, rather than
   // implying the company is only this.
-  const area = program ? getAreaById(program.areaId) : undefined
+  const area = program ? content.getAreaById(program.areaId) : undefined
   const crumbs = [
     { name: dict.common.home, path: '/' },
     { name: dict.areas.title, path: '/areas' },

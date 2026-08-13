@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next'
-import { getAreas, getArticles, getCourses, getPrograms, getUsedArticleCategories, isAreaActive } from '@/lib/content/source'
+import { getStaticContent } from '@/lib/content/source'
 import { defaultLocale, localePath, locales, localeTags, type Locale } from '@/lib/i18n/config'
 import { staticPaths } from '@/lib/routes'
 import { siteUrl } from '@/lib/site-config'
@@ -41,7 +41,8 @@ function localisedEntries(
   }))
 }
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const content = await getStaticContent()
   const entries: Entry[] = []
 
   // Static pages. The homepage, programs index and consultation page carry the
@@ -55,16 +56,16 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }
 
   // Areas are the top of the information architecture and rank accordingly.
-  for (const area of getAreas()) {
+  for (const area of content.getAreas()) {
     entries.push(
       ...localisedEntries((locale) => `/areas/${area.slug[locale]}`, {
-        priority: isAreaActive(area.id) ? 0.9 : 0.6,
+        priority: content.isAreaActive(area.id) ? 0.9 : 0.6,
         changeFrequency: 'monthly',
       }),
     )
   }
 
-  for (const program of getPrograms()) {
+  for (const program of content.getPrograms()) {
     entries.push(
       ...localisedEntries((locale) => `/programs/${program.slug[locale]}`, {
         // A program still in development is genuinely lower-value to a searcher.
@@ -74,7 +75,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     )
   }
 
-  for (const course of getCourses()) {
+  for (const course of content.getCourses()) {
     entries.push(
       ...localisedEntries((locale) => `/courses/${course.slug[locale]}`, {
         priority: 0.8,
@@ -85,7 +86,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   // Topic indexes. Lower priority than the articles themselves — they are
   // navigation, not destinations — but they are real pages and worth crawling.
-  for (const topic of getUsedArticleCategories()) {
+  for (const topic of content.getUsedArticleCategories()) {
     entries.push(
       ...localisedEntries(() => `/resources/topic/${topic}`, {
         priority: 0.4,
@@ -94,7 +95,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     )
   }
 
-  for (const article of getArticles()) {
+  for (const article of content.getArticles()) {
     entries.push(
       ...localisedEntries((locale) => `/resources/${article.slug[locale]}`, {
         priority: 0.7,

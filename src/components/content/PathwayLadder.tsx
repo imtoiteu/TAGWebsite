@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { cn } from '@/lib/cn'
 import type { Pathway } from '@/lib/content/schema'
-import { getCourseById } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import type { Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
@@ -18,7 +18,7 @@ import { routes } from '@/lib/routes'
  * ladder ends where TAG's teaching currently ends, which is misleading about
  * both the framework and the company's ambition.
  */
-export function PathwayLadder({
+export async function PathwayLadder({
   pathway,
   locale,
   className,
@@ -28,6 +28,7 @@ export function PathwayLadder({
   className?: string
 }) {
   const dict = getDictionary(locale)
+  const content = await getContent()
 
   return (
     <div className={cn('border border-border bg-surface p-6 sm:p-8 shadow-raise', className)}>
@@ -44,7 +45,7 @@ export function PathwayLadder({
 
       <ol className="mt-7 flex flex-col">
         {pathway.stages.map((stage) => {
-          const course = stage.courseId ? getCourseById(stage.courseId) : undefined
+          const course = stage.courseId ? content.getCourseById(stage.courseId) : undefined
           return (
             <li
               key={stage.code}

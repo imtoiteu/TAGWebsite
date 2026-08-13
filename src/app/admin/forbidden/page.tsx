@@ -28,6 +28,7 @@ const permissionDescriptions: Record<Permission, string> = {
   'content:read': 'xem nội dung website',
   'content:write': 'sửa nội dung website',
   'content:publish': 'xuất bản nội dung website',
+  'content:delete': 'xoá vĩnh viễn nội dung website',
   'users:manage': 'quản lý tài khoản quản trị',
   'audit:read': 'xem nhật ký hoạt động',
 }

@@ -16,25 +16,15 @@ import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import {
-  getAreaBySlug,
-  getAreas,
-  getArticlesByArea,
-  getCoursesByArea,
-  getCoursesByProgram,
-  getDestinations,
-  getFaqsByIds,
-  getProgramsByArea,
-  getTeachers,
-  isAreaActive,
-} from '@/lib/content/source'
+import { getContent, getStaticContent } from '@/lib/content/source'
 import { isLocale, locales, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
 import { breadcrumbJsonLd, buildMetadata, faqJsonLd, pageTitle } from '@/lib/seo'
 
-export function generateStaticParams() {
-  return locales.flatMap((locale) => getAreas().map((area) => ({ locale, slug: area.slug[locale] })))
+export async function generateStaticParams() {
+  const content = await getStaticContent()
+  return locales.flatMap((locale) => content.getAreas().map((area) => ({ locale, slug: area.slug[locale] })))
 }
 
 export async function generateMetadata({
@@ -45,13 +35,14 @@ export async function generateMetadata({
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
 
-  const area = getAreaBySlug(locale, slug)
+  const content = await getContent()
+  const area = content.getAreaBySlug(locale, slug)
   if (!area) return {}
 
   return buildMetadata({
     locale,
     path: `/areas/${area.slug[locale]}`,
-    title: pageTitle(area.seo[locale].title),
+    title: await pageTitle(area.seo[locale].title),
     description: area.seo[locale].description,
   })
 }
@@ -65,25 +56,26 @@ export default async function AreaPage({
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
 
-  const area = getAreaBySlug(locale, slug)
+  const content = await getContent()
+  const area = content.getAreaBySlug(locale, slug)
   if (!area) notFound()
 
   const dict = getDictionary(locale)
-  const programs = getProgramsByArea(area.id)
-  const courses = getCoursesByArea(area.id)
-  const faqs = getFaqsByIds(area.faqIds)
-  const articles = getArticlesByArea(area.id, 3)
-  const active = isAreaActive(area.id)
+  const programs = content.getProgramsByArea(area.id)
+  const courses = content.getCoursesByArea(area.id)
+  const faqs = content.getFaqsByIds(area.faqIds)
+  const articles = content.getArticlesByArea(area.id, 3)
+  const active = content.isAreaActive(area.id)
   const Icon = programIcons[area.icon as ProgramIconKey] ?? programIcons.language
 
   // Teachers working anywhere in this area, so each pillar shows real people
   // behind it rather than reading as an abstract category.
   const programIds = new Set(programs.map((p) => p.id))
-  const areaTeachers = getTeachers().filter((t) => t.programIds.some((id) => programIds.has(id)))
+  const areaTeachers = content.getTeachers().filter((t) => t.programIds.some((id) => programIds.has(id)))
 
   // Reference data specific to Study Abroad. Kept declarative rather than
   // hardcoded into the component so a future area can opt in the same way.
-  const destinations = area.id === 'study-abroad' ? getDestinations() : []
+  const destinations = area.id === 'study-abroad' ? content.getDestinations() : []
 
   const crumbs = [
     { name: dict.common.home, path: '/' },
@@ -191,7 +183,7 @@ export default async function AreaPage({
                   key={program.id}
                   program={program}
                   locale={locale}
-                  courseCount={getCoursesByProgram(program.id).length}
+                  courseCount={content.getCoursesByProgram(program.id).length}
                 />
               ))}
             </div>

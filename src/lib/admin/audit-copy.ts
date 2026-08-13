@@ -81,7 +81,71 @@ export function describeAuditEvent(event: AuditEventRow): string {
     case 'user.removed':
       return `Xoá tài khoản ${detailString(detail, 'email') ?? ''}`.trim() + '.'
 
+    // ── Content ─────────────────────────────────────────────────────────────
+    // `subject_id` is `<type>:<id>`, which is already in the row and shown
+    // beside the sentence, so these say what happened rather than repeating it.
+
+    case 'content.created':
+      return `Tạo ${contentTypeName(detailString(detail, 'type'))} mới.`
+
+    case 'content.updated':
+      return `Sửa nội dung ${contentTypeName(detailString(detail, 'type'))}.`
+
+    case 'content.published':
+      return 'Xuất bản — nội dung này bắt đầu hiển thị công khai.'
+
+    case 'content.unpublished':
+      return 'Gỡ khỏi website — nội dung này không còn hiển thị công khai.'
+
+    case 'content.scheduled':
+      return 'Hẹn giờ đăng.'
+
+    case 'content.archived':
+      return 'Lưu trữ — nội dung này không còn hiển thị công khai.'
+
+    case 'content.deleted':
+      return `Xoá vĩnh viễn ${contentTypeName(detailString(detail, 'type'))}.`
+
+    case 'content.reordered':
+      return 'Đổi thứ tự hiển thị.'
+
+    case 'content.provenance_changed': {
+      const provenance = detailString(detail, 'provenance')
+      if (provenance === 'verified') return 'Đánh dấu là thông tin đã xác minh.'
+      if (provenance === 'demo') return 'Đánh dấu là nội dung mẫu.'
+      return 'Đánh dấu là bản thảo chưa kiểm chứng.'
+    }
+
+    case 'settings.updated': {
+      const fields = detail?.fields
+      return Array.isArray(fields) && fields.length > 0
+        ? `Cập nhật cấu hình: ${fields.join(', ')}.`
+        : 'Cập nhật cấu hình website.'
+    }
+
+    case 'media.uploaded':
+      return `Tải lên tệp ${detailString(detail, 'url') ?? ''}`.trim() + '.'
+
+    case 'media.deleted':
+      return 'Xoá một tệp phương tiện.'
+
     default:
       return event.action
   }
+}
+
+/** Vietnamese name of a content type, for audit sentences. */
+function contentTypeName(type: string | undefined): string {
+  const names: Record<string, string> = {
+    area: 'lĩnh vực',
+    program: 'chương trình',
+    course: 'khoá học',
+    pathway: 'lộ trình',
+    destination: 'điểm đến du học',
+    teacher: 'giảng viên',
+    article: 'bài viết',
+    testimonial: 'cảm nhận học viên',
+    faq: 'câu hỏi thường gặp',
+  }
+  return type ? (names[type] ?? type) : 'nội dung'
 }

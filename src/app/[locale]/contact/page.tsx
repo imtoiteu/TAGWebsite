@@ -1,3 +1,4 @@
+import { getSettings } from '@/lib/settings/store'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -8,12 +9,12 @@ import { ClockIcon, MailIcon, PhoneIcon, PinIcon } from '@/components/icons'
 import { Accordion, AccordionItem } from '@/components/ui/Accordion'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import { getFaqs } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { buildInterestOptions } from '@/lib/interest-options'
 import { buildMetadata, faqJsonLd } from '@/lib/seo'
-import { company, f } from '@/lib/site-config'
+import { f } from '@/lib/site-config'
 
 export async function generateMetadata({
   params,
@@ -70,8 +71,10 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
   const dict = getDictionary(locale)
-  const interests = buildInterestOptions(locale)
-  const faqs = getFaqs().filter((faq) => faq.topic === 'general' || faq.topic === 'enrolment')
+  const content = await getContent()
+  const settings = await getSettings()
+  const interests = buildInterestOptions(content, locale)
+  const faqs = content.getFaqs().filter((faq) => faq.topic === 'general' || faq.topic === 'enrolment')
 
   const contactBlocks = [
     {
@@ -79,10 +82,10 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       label: dict.contact.phoneLabel,
       content: (
         <a
-          href={`tel:${f(company.phoneHref)}`}
+          href={`tel:${f(settings.phoneHref)}`}
           className="rounded-lg text-magenta-700 underline-offset-4 hover:underline"
         >
-          {f(company.phone)}
+          {f(settings.phone)}
         </a>
       ),
     },
@@ -91,10 +94,10 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       label: dict.contact.emailLabel,
       content: (
         <a
-          href={`mailto:${f(company.email)}`}
+          href={`mailto:${f(settings.email)}`}
           className="rounded-lg break-all text-magenta-700 underline-offset-4 hover:underline"
         >
-          {f(company.email)}
+          {f(settings.email)}
         </a>
       ),
     },
@@ -103,9 +106,9 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       label: dict.contact.addressTitle,
       content: (
         <address className="not-italic leading-relaxed">
-          {f(company.addressLine)}
+          {f(settings.addressLine)}
           <br />
-          {f(company.addressCity)}, {f(company.addressCountry)}
+          {f(settings.addressCity)}, {f(settings.addressCountry)}
         </address>
       ),
     },
@@ -150,7 +153,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
                     {dict.contact.hoursTitle}
                   </dt>
                   <dd className="mt-1.5 flex flex-col gap-1 pl-[1.625rem] text-ink-800">
-                    {f(company.openingHours).map((slot) => (
+                    {f(settings.openingHours).map((slot) => (
                       <span key={slot.days.join()}>
                         {formatDayRange(slot.days, locale)}: {slot.opens} – {slot.closes}
                       </span>

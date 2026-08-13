@@ -1,4 +1,4 @@
-import { getCourseById, getProgramById } from '@/lib/content/source'
+import type { ContentApi } from '@/lib/content/source'
 import type { Locale } from '@/lib/i18n/config'
 
 /**
@@ -25,23 +25,32 @@ function unresolved(id: string, locale: Locale): string {
     : `${readable} (no longer listed)`
 }
 
-export function interestLabel(value: string, locale: Locale = 'vi'): string {
+/**
+ * `content` is passed in rather than imported, because this runs inside the
+ * `.map()` of an enquiry table where an `await` is not available. The caller
+ * resolves the corpus once for the whole page — see `lib/content/source.ts`.
+ */
+export function interestLabel(
+  content: ContentApi,
+  value: string,
+  locale: Locale = 'vi',
+): string {
   if (!value || value === 'general') {
     return locale === 'vi' ? 'Tư vấn chung' : 'General enquiry'
   }
 
   if (value.startsWith('course:')) {
     const id = value.slice('course:'.length)
-    const course = getCourseById(id)
+    const course = content.getCourseById(id)
     if (!course) return unresolved(id, locale)
 
-    const program = getProgramById(course.programId)
+    const program = content.getProgramById(course.programId)
     return program ? `${program.name[locale]} — ${course.title[locale]}` : course.title[locale]
   }
 
   if (value.startsWith('program:')) {
     const id = value.slice('program:'.length)
-    const program = getProgramById(id)
+    const program = content.getProgramById(id)
     return program ? program.name[locale] : unresolved(id, locale)
   }
 
@@ -57,10 +66,11 @@ export function interestLabel(value: string, locale: Locale = 'vi'): string {
  * of eighty courses, seventy-eight of which match nothing, is noise.
  */
 export function interestFilterOptions(
+  content: ContentApi,
   values: readonly string[],
   locale: Locale = 'vi',
 ): { value: string; label: string }[] {
   return [...new Set(values)]
-    .map((value) => ({ value, label: interestLabel(value, locale) }))
+    .map((value) => ({ value, label: interestLabel(content, value, locale) }))
     .sort((a, b) => a.label.localeCompare(b.label, locale === 'vi' ? 'vi' : 'en'))
 }

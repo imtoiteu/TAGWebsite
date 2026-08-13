@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Accordion, AccordionItem } from '@/components/ui/Accordion'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import { getFaqs, getFaqsByTopic, getUsedFaqTopics } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
@@ -41,8 +41,9 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
 
   // Only topics that actually have entries, so the page never renders an empty
   // group heading.
-  const topics = getUsedFaqTopics()
-  const allFaqs = getFaqs()
+  const content = await getContent()
+  const topics = content.getUsedFaqTopics()
+  const allFaqs = content.getFaqs()
 
   return (
     <>
@@ -83,7 +84,7 @@ export default async function FaqPage({ params }: { params: Promise<{ locale: st
       </Section>
 
       {topics.map((topic, index) => {
-        const faqs = getFaqsByTopic(topic)
+        const faqs = content.getFaqsByTopic(topic)
         if (faqs.length === 0) return null
         return (
           <Section

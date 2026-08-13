@@ -2,6 +2,7 @@ import type { NextRequest } from 'next/server'
 import { formatDateTime, toBusinessDateInput } from '@/lib/admin/format'
 import { requirePermission } from '@/lib/admin/guard'
 import { toCsv } from '@/lib/enquiries/csv'
+import { getContent } from '@/lib/content/source'
 import { interestLabel } from '@/lib/enquiries/interest'
 import { parseEnquiryQuery, type RawSearchParams } from '@/lib/enquiries/query'
 import { listForExport, recordExport, EXPORT_LIMIT } from '@/lib/enquiries/repository'
@@ -39,6 +40,7 @@ export async function GET(request: NextRequest) {
   const query = parseEnquiryQuery(raw)
 
   const rows = await listForExport(query)
+  const content = await getContent()
 
   const csv = toCsv([
     [
@@ -62,7 +64,7 @@ export async function GET(request: NextRequest) {
       // number and drop the zero.
       row.phone,
       row.email,
-      interestLabel(row.interest),
+      interestLabel(content, row.interest),
       learnerTypeLabels[row.learnerType],
       contactTimeLabels[row.contactTime],
       localeLabels[row.locale],

@@ -6,7 +6,7 @@ import { AreaCard } from '@/components/content/AreaCard'
 import { CourseCard } from '@/components/content/CourseCard'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import { getAreas, getCoursesByArea, getProgramsByArea, isAreaActive } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { buildMetadata } from '@/lib/seo'
@@ -36,7 +36,8 @@ export default async function AreasPage({ params }: { params: Promise<{ locale: 
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
   const dict = getDictionary(locale)
-  const areas = getAreas()
+  const content = await getContent()
+  const areas = content.getAreas()
 
   return (
     <>
@@ -68,10 +69,10 @@ export default async function AreasPage({ params }: { params: Promise<{ locale: 
               <AreaCard
                 key={area.id}
                 area={area}
-                programs={getProgramsByArea(area.id)}
-                isActive={isAreaActive(area.id)}
+                programs={content.getProgramsByArea(area.id)}
+                isActive={content.isAreaActive(area.id)}
                 locale={locale}
-                featured={isAreaActive(area.id)}
+                featured={content.isAreaActive(area.id)}
               />
             ))}
           </div>
@@ -81,9 +82,9 @@ export default async function AreasPage({ params }: { params: Promise<{ locale: 
       {/* Courses available right now, so a ready-to-buy visitor is never more
           than one click from the thing they came for. */}
       {areas
-        .filter((area) => isAreaActive(area.id))
+        .filter((area) => content.isAreaActive(area.id))
         .map((area) => {
-          const courses = getCoursesByArea(area.id)
+          const courses = content.getCoursesByArea(area.id)
           if (courses.length === 0) return null
           return (
             <Section key={area.id} aria-labelledby={`courses-${area.id}`}>

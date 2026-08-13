@@ -5,7 +5,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { ArticleIndex } from '@/components/content/ArticleIndex'
 import { Container } from '@/components/ui/Container'
 import { Section } from '@/components/ui/Section'
-import { getArticlesByCategory, getUsedArticleCategories } from '@/lib/content/source'
+import { getContent, getStaticContent } from '@/lib/content/source'
 import type { ArticleCategory } from '@/lib/content/schema'
 import { isLocale, locales, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
@@ -21,14 +21,17 @@ import { buildMetadata, pageTitle } from '@/lib/seo'
  * Only categories that actually have articles are generated — an empty topic
  * page is a thin page for a search engine and a dead end for a visitor.
  */
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const content = await getStaticContent()
   return locales.flatMap((locale) =>
-    getUsedArticleCategories().map((topic) => ({ locale, topic })),
+    content.getUsedArticleCategories().map((topic) => ({ locale, topic })),
   )
 }
 
-function resolve(topic: string): ArticleCategory | undefined {
-  return getUsedArticleCategories().find((category) => category === topic)
+/** Resolves a URL segment to a category that actually has articles. */
+async function resolve(topic: string): Promise<ArticleCategory | undefined> {
+  const content = await getContent()
+  return content.getUsedArticleCategories().find((category) => category === topic)
 }
 
 export async function generateMetadata({
@@ -38,7 +41,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale, topic } = await params
   if (!isLocale(locale)) return {}
-  const category = resolve(topic)
+  const category = await resolve(topic)
   if (!category) return {}
 
   const dict = getDictionary(locale)
@@ -47,7 +50,7 @@ export async function generateMetadata({
   return buildMetadata({
     locale,
     path: `/resources/topic/${category}`,
-    title: pageTitle(`${name} — ${dict.resources.title}`),
+    title: await pageTitle(`${name} — ${dict.resources.title}`),
     description:
       locale === 'vi'
         ? `Bài viết của đội ngũ TAG về chủ đề ${name.toLowerCase()}.`
@@ -63,11 +66,12 @@ export default async function ResourceTopicPage({
   const { locale: raw, topic } = await params
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
-  const category = resolve(topic)
+  const category = await resolve(topic)
   if (!category) notFound()
 
   const dict = getDictionary(locale)
   const name = dict.resources.categories[category]
+  const content = await getContent()
 
   return (
     <>
@@ -92,8 +96,8 @@ export default async function ResourceTopicPage({
       </Section>
 
       <ArticleIndex
-        articles={getArticlesByCategory(category)}
-        categories={getUsedArticleCategories()}
+        articles={content.getArticlesByCategory(category)}
+        categories={content.getUsedArticleCategories()}
         selected={category}
         locale={locale}
       />

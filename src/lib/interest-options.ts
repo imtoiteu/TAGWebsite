@@ -1,5 +1,5 @@
 import type { InterestOption } from '@/components/LeadForm'
-import { getAreas, getCourses, getProgramsByArea } from '@/lib/content/source'
+import type { ContentApi } from '@/lib/content/source'
 import type { Locale } from '@/lib/i18n/config'
 import { isOperating, statusPresentation } from '@/lib/status'
 
@@ -15,14 +15,14 @@ import { isOperating, statusPresentation } from '@/lib/status'
  * decides build priority — so hiding those options would discard the data the
  * "in development" pages exist to collect.
  */
-export function buildInterestOptions(locale: Locale): InterestOption[] {
+export function buildInterestOptions(content: ContentApi, locale: Locale): InterestOption[] {
   const options: InterestOption[] = []
-  const courses = getCourses()
+  const courses = content.getCourses()
 
-  for (const area of getAreas()) {
+  for (const area of content.getAreas()) {
     const group = area.name[locale]
 
-    for (const program of getProgramsByArea(area.id)) {
+    for (const program of content.getProgramsByArea(area.id)) {
       const status = statusPresentation(program.status, locale).label
 
       // A course-based program that is operating lists its courses directly,
@@ -56,16 +56,20 @@ export function buildInterestOptions(locale: Locale): InterestOption[] {
  * Returns undefined for anything unrecognised, so a stale or hand-edited link
  * falls back to the neutral default rather than selecting nothing at all.
  */
-export function resolveInterest(locale: Locale, raw: string | undefined): string | undefined {
+export function resolveInterest(
+  content: ContentApi,
+  locale: Locale,
+  raw: string | undefined,
+): string | undefined {
   if (!raw) return undefined
-  const options = buildInterestOptions(locale)
+  const options = buildInterestOptions(content, locale)
   if (options.some((option) => option.value === raw)) return raw
 
   // Area-level links (`area:study-abroad`) map to that area's first program,
   // which is the closest meaningful selection.
   if (raw.startsWith('area:')) {
     const areaId = raw.slice('area:'.length)
-    const first = getProgramsByArea(areaId)[0]
+    const first = content.getProgramsByArea(areaId)[0]
     if (first) {
       const candidate = `program:${first.id}`
       if (options.some((option) => option.value === candidate)) return candidate

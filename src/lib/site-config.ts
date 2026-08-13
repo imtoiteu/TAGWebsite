@@ -40,29 +40,47 @@ export const company = {
   brandNameFull: verified('Thái Anh Giang TAG'),
 
   // ── Contact details ────────────────────────────────────────────────────────
-  // PLACEHOLDER: replace all of the following with real company data.
-  phone: placeholder('+84 000 000 000'),
-  /** Digits only, for `tel:` links. */
-  phoneHref: placeholder('+84000000000'),
-  email: placeholder('lienhe@thaianhgiang.example'),
-  addressLine: placeholder('Số 00, Đường ABC, Phường XYZ'),
-  addressCity: placeholder('Thành phố Hồ Chí Minh'),
+  phone: verified('033 876 7667'),
+  /** E.164, for `tel:` links — the leading 0 becomes +84. */
+  phoneHref: verified('+84338767667'),
+  email: verified('thaianhite@gmail.com'),
+  addressLine: verified('B14 Khu quy hoạch 78 Trung Tiền, Phường Văn Miếu - Quốc Tử Giám'),
+  addressCity: verified('Thành phố Hà Nội'),
   addressCountry: verified('Việt Nam'),
   addressCountryCode: verified('VN'),
-  /** Geo coordinates power the LocalBusiness structured data + any future map. */
-  latitude: placeholder(10.762622),
-  longitude: placeholder(106.660172),
+  /**
+   * Geo coordinates power the LocalBusiness structured data + any future map.
+   *
+   * PLACEHOLDER: approximate, derived from the ward in the registered address
+   * rather than surveyed. They are close enough not to point search engines at
+   * the wrong city, but the building has not been located — replace with the
+   * real pin before relying on these for a map or directions.
+   */
+  latitude: placeholder(21.0245),
+  longitude: placeholder(105.834),
 
   // ── Legal / registration ───────────────────────────────────────────────────
   // Vietnamese sites conventionally publish the business registration number in
   // the footer; it is a genuine trust signal for local visitors.
-  businessRegistrationNumber: placeholder('0000000000'),
+  businessRegistrationNumber: verified('0111565076'),
+  /**
+   * PLACEHOLDER: the issuing authority was not supplied. This is the expected
+   * body for a Hanoi registration, but it has NOT been read off the giấy chứng
+   * nhận đăng ký doanh nghiệp — confirm the exact wording there. It is published
+   * on the About page and in the footer.
+   */
   businessRegistrationAuthority: placeholder(
-    'Sở Kế hoạch và Đầu tư Thành phố Hồ Chí Minh',
+    'Phòng Đăng ký kinh doanh - Sở Kế hoạch và Đầu tư Thành phố Hà Nội',
   ),
-  businessRegistrationDate: placeholder('2024-01-01'),
-  taxCode: placeholder('0000000000'),
-  legalRepresentative: placeholder('Nguyễn Văn A'),
+  /** Ngày đăng ký lần đầu: 08/07/2026. */
+  businessRegistrationDate: verified('2026-07-08'),
+  /**
+   * Under Vietnamese law the mã số doanh nghiệp IS the mã số thuế — one number
+   * serves as both, so this deliberately mirrors businessRegistrationNumber.
+   */
+  taxCode: verified('0111565076'),
+  /** Người đại diện theo pháp luật. Shown on About. */
+  legalRepresentative: verified('Đặng Thị Thùy Giang'),
 
   // ── Operating hours (used for LocalBusiness structured data) ───────────────
   openingHours: placeholder([

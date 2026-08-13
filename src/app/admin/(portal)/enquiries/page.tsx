@@ -18,6 +18,7 @@ import { can } from '@/lib/admin/permissions'
 import { adminRoutes } from '@/lib/admin/routes'
 import { tryQuery } from '@/lib/admin/safe'
 import { listAssignableAdmins } from '@/lib/admin/users'
+import { getContent } from '@/lib/content/source'
 import { interestFilterOptions, interestLabel } from '@/lib/enquiries/interest'
 import { parseEnquiryQuery, type RawSearchParams } from '@/lib/enquiries/query'
 import { listEnquiries } from '@/lib/enquiries/repository'
@@ -39,6 +40,7 @@ export default async function EnquiriesPage({
   await requirePermission('enquiries:read')
   const admin = await getAdminOrNull()
 
+  const content = await getContent()
   const query = parseEnquiryQuery(await searchParams)
 
   const result = await tryQuery(async () => {
@@ -101,7 +103,7 @@ export default async function EnquiriesPage({
       <EnquiryFilters
         query={query}
         admins={admins}
-        interests={interestFilterOptions(interests)}
+        interests={interestFilterOptions(content, interests)}
       />
 
       <div className="mt-6">
@@ -148,8 +150,8 @@ export default async function EnquiriesPage({
                         {enquiry.phone}
                       </a>
                     </Td>
-                    <Td className="max-w-[16rem] truncate" title={interestLabel(enquiry.interest)}>
-                      {interestLabel(enquiry.interest)}
+                    <Td className="max-w-[16rem] truncate" title={interestLabel(content, enquiry.interest)}>
+                      {interestLabel(content, enquiry.interest)}
                     </Td>
                     <Td className="whitespace-nowrap text-ink-600">
                       {learnerTypeShortLabels[enquiry.learnerType]}

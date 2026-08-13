@@ -14,15 +14,7 @@ import { StatusBadge } from '@/components/ui/StatusBadge'
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import {
-  getAreaById,
-  getCoursesByProgram,
-  getPathwayByProgram,
-  getProgramBySlug,
-  getPrograms,
-  getSiblingPrograms,
-  getTeachersByIds,
-} from '@/lib/content/source'
+import { getContent, getStaticContent } from '@/lib/content/source'
 import { isLocale, locales, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
@@ -30,9 +22,10 @@ import { statusPresentation } from '@/lib/status'
 import { breadcrumbJsonLd, buildMetadata, pageTitle } from '@/lib/seo'
 
 /** Pre-renders every program in every locale. */
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const content = await getStaticContent()
   return locales.flatMap((locale) =>
-    getPrograms().map((program) => ({ locale, slug: program.slug[locale] })),
+    content.getPrograms().map((program) => ({ locale, slug: program.slug[locale] })),
   )
 }
 
@@ -44,13 +37,14 @@ export async function generateMetadata({
   const { locale, slug } = await params
   if (!isLocale(locale)) return {}
 
-  const program = getProgramBySlug(locale, slug)
+  const content = await getContent()
+  const program = content.getProgramBySlug(locale, slug)
   if (!program) return {}
 
   return buildMetadata({
     locale,
     path: `/programs/${program.slug[locale]}`,
-    title: pageTitle(program.seo[locale].title),
+    title: await pageTitle(program.seo[locale].title),
     description: program.seo[locale].description,
   })
 }
@@ -64,17 +58,18 @@ export default async function ProgramPage({
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
 
-  const program = getProgramBySlug(locale, slug)
+  const content = await getContent()
+  const program = content.getProgramBySlug(locale, slug)
   if (!program) notFound()
 
   const dict = getDictionary(locale)
-  const area = getAreaById(program.areaId)
-  const courses = getCoursesByProgram(program.id)
+  const area = content.getAreaById(program.areaId)
+  const courses = content.getCoursesByProgram(program.id)
   const presentation = statusPresentation(program.status, locale)
   const isActive = presentation.isOperating
-  const pathway = getPathwayByProgram(program.id)
-  const teachers = getTeachersByIds(program.teacherIds)
-  const siblings = getSiblingPrograms(program.id)
+  const pathway = content.getPathwayByProgram(program.id)
+  const teachers = content.getTeachersByIds(program.teacherIds)
+  const siblings = content.getSiblingPrograms(program.id)
   const Icon = programIcons[program.icon as ProgramIconKey] ?? programIcons.language
 
   // The breadcrumb carries the area, so every program page states which field

@@ -23,11 +23,32 @@ export const auditActions = [
   'enquiry.note_added',
   'enquiry.deleted',
   'enquiry.exported',
+
   'user.bootstrapped',
   'user.added',
   'user.role_changed',
   'user.status_changed',
   'user.removed',
+
+  /**
+   * Content verbs. Publishing is recorded separately from editing because they
+   * are separate permissions and separate questions: "who changed this text"
+   * and "who decided the public should see it" have different answers and
+   * different consequences.
+   */
+  'content.created',
+  'content.updated',
+  'content.published',
+  'content.unpublished',
+  'content.scheduled',
+  'content.archived',
+  'content.deleted',
+  'content.reordered',
+  'content.provenance_changed',
+
+  'settings.updated',
+  'media.uploaded',
+  'media.deleted',
 ] as const
 
 export type AuditAction = (typeof auditActions)[number]
@@ -35,7 +56,7 @@ export type AuditAction = (typeof auditActions)[number]
 export interface AuditInput {
   actor: Pick<AdminIdentity, 'id' | 'email' | 'displayName'>
   action: AuditAction
-  subjectType: 'enquiry' | 'admin_user' | 'system'
+  subjectType: 'enquiry' | 'admin_user' | 'content' | 'settings' | 'media' | 'system'
   subjectId?: string | null
   /** Small, structured, and free of anything sensitive — see below. */
   detail?: Record<string, unknown>

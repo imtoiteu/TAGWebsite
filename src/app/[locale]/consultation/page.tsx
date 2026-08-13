@@ -1,3 +1,4 @@
+import { getSettings } from '@/lib/settings/store'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -6,11 +7,12 @@ import { LeadForm } from '@/components/LeadForm'
 import { PhoneIcon } from '@/components/icons'
 import { Container } from '@/components/ui/Container'
 import { Section } from '@/components/ui/Section'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { buildInterestOptions, resolveInterest } from '@/lib/interest-options'
 import { buildMetadata } from '@/lib/seo'
-import { company, f } from '@/lib/site-config'
+import { f } from '@/lib/site-config'
 
 export async function generateMetadata({
   params,
@@ -43,12 +45,14 @@ export default async function ConsultationPage({
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
   const dict = getDictionary(locale)
-  const interests = buildInterestOptions(locale)
+  const content = await getContent()
+  const settings = await getSettings()
+  const interests = buildInterestOptions(content, locale)
 
   // CTAs across the site carry `?interest=`, so arriving from a program page
   // preselects that program instead of making the visitor find it again.
   const { interest } = await searchParams
-  const defaultInterest = resolveInterest(locale, interest)
+  const defaultInterest = resolveInterest(content, locale, interest)
 
   return (
     <Section spacing="tight">
@@ -90,11 +94,11 @@ export default async function ConsultationPage({
                   : 'You can also call us directly:'}
               </p>
               <a
-                href={`tel:${f(company.phoneHref)}`}
+                href={`tel:${f(settings.phoneHref)}`}
                 className="mt-2 inline-flex items-center gap-2.5 rounded-lg text-h3 text-magenta-700 underline-offset-4 hover:underline"
               >
                 <PhoneIcon className="size-5" />
-                {f(company.phone)}
+                {f(settings.phone)}
               </a>
             </div>
           </div>

@@ -44,8 +44,24 @@ export const permissions = [
 
   'content:read',
   'content:write',
-  /** Make content publicly visible, as distinct from editing a draft. */
+  /**
+   * Make content publicly visible, as distinct from editing a draft.
+   *
+   * Held separately because publishing is the decision with consequences: a
+   * `content:write` holder can draft anything they like and nobody outside the
+   * company sees it. Note the asymmetry deliberately built on top of this in
+   * `lib/content/actions.ts` — TAKING something off the site needs only
+   * `content:write`, because stopping the publication of something wrong must
+   * never wait for the one person who holds the publish right.
+   */
   'content:publish',
+  /**
+   * Permanently destroy a content document. Archiving is the normal removal and
+   * needs only `content:write`; this is for the case where a record must
+   * genuinely cease to exist, such as a person asking for their profile to be
+   * erased.
+   */
+  'content:delete',
 
   /** Invite admins, change roles, suspend accounts. */
   'users:manage',
@@ -70,6 +86,7 @@ const rolePermissions: Record<AdminRole, readonly Permission[]> = {
     'enquiries:delete',
     'content:read',
     'content:write',
+    'content:publish',
     'audit:read',
   ],
 
@@ -103,19 +120,22 @@ export function canAll(role: AdminRole, required: readonly Permission[]): boolea
 export const roleLabels: Record<AdminRole, { name: string; description: string }> = {
   owner: {
     name: 'Chủ tài khoản',
-    description: 'Toàn quyền, bao gồm quản lý tài khoản quản trị và xuất bản nội dung.',
+    description:
+      'Toàn quyền: quản lý tài khoản quản trị, nội dung, cấu hình và xoá vĩnh viễn.',
   },
   manager: {
     name: 'Quản lý',
-    description: 'Toàn quyền với liên hệ, gồm xuất dữ liệu và xoá. Xem được nhật ký hoạt động.',
+    description:
+      'Vận hành website: soạn và xuất bản nội dung, chỉnh cấu hình, toàn quyền với liên hệ. Không quản lý tài khoản, không xoá vĩnh viễn nội dung.',
   },
   consultant: {
     name: 'Tư vấn viên',
-    description: 'Xem liên hệ, đổi trạng thái và ghi chú nội bộ. Không xuất hoặc xoá dữ liệu.',
+    description:
+      'Xem liên hệ, đổi trạng thái và ghi chú nội bộ. Không xuất dữ liệu, không sửa nội dung website.',
   },
   viewer: {
     name: 'Chỉ xem',
-    description: 'Chỉ xem liên hệ. Không thay đổi được bất kỳ dữ liệu nào.',
+    description: 'Chỉ xem liên hệ và nội dung. Không thay đổi được bất kỳ dữ liệu nào.',
   },
 }
 

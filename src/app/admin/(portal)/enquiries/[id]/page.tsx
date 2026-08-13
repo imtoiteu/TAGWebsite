@@ -19,6 +19,7 @@ import { can } from '@/lib/admin/permissions'
 import { adminRoutes } from '@/lib/admin/routes'
 import { tryQuery } from '@/lib/admin/safe'
 import { listAssignableAdmins } from '@/lib/admin/users'
+import { getContent } from '@/lib/content/source'
 import { interestLabel } from '@/lib/enquiries/interest'
 import { getEnquiryDetail } from '@/lib/enquiries/repository'
 import { contactTimeLabels, learnerTypeLabels, localeLabels } from '@/lib/enquiries/status'
@@ -34,6 +35,7 @@ export default async function EnquiryDetailPage({
   const admin = await requirePermission('enquiries:read')
   const { id } = await params
 
+  const content = await getContent()
   const result = await tryQuery(async () => {
     const [detail, admins] = await Promise.all([getEnquiryDetail(id), listAssignableAdmins()])
     return { detail, admins }
@@ -98,7 +100,7 @@ export default async function EnquiryDetailPage({
                   <span className="text-ink-500">Không cung cấp</span>
                 )}
               </DetailRow>
-              <DetailRow label="Quan tâm">{interestLabel(enquiry.interest)}</DetailRow>
+              <DetailRow label="Quan tâm">{interestLabel(content, enquiry.interest)}</DetailRow>
               <DetailRow label="Đối tượng">{learnerTypeLabels[enquiry.learnerType]}</DetailRow>
               <DetailRow label="Giờ liên hệ">{contactTimeLabels[enquiry.contactTime]}</DetailRow>
               <DetailRow label="Ngôn ngữ">{localeLabels[enquiry.locale]}</DetailRow>

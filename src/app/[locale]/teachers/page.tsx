@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { Section, SectionHeading } from '@/components/ui/Section'
-import { getProgramById, getTeachers } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
@@ -64,7 +64,8 @@ export default async function TeachersPage({ params }: { params: Promise<{ local
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
   const dict = getDictionary(locale)
-  const teachers = getTeachers()
+  const content = await getContent()
+  const teachers = content.getTeachers()
 
   return (
     <>
@@ -206,7 +207,7 @@ export default async function TeachersPage({ params }: { params: Promise<{ local
                         </h3>
                         <ul className="mt-2.5 flex flex-wrap gap-2">
                           {teacher.programIds.map((id) => {
-                            const program = getProgramById(id)
+                            const program = content.getProgramById(id)
                             if (!program) return null
                             return (
                               <li key={id}>

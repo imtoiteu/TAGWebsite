@@ -1,7 +1,8 @@
+import { getSettings } from '@/lib/settings/store'
 import type { MetadataRoute } from 'next'
 import { brand } from '@/lib/brand'
 import { brandColors } from '@/lib/brand/palette.generated'
-import { company, f } from '@/lib/site-config'
+import { f } from '@/lib/site-config'
 
 /**
  * Web app manifest.
@@ -16,10 +17,11 @@ import { company, f } from '@/lib/site-config'
  * Lives outside `[locale]` and is therefore **exempted from the locale proxy**
  * and linked explicitly from `lib/seo.ts`, for the same reason as the icons.
  */
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const settings = await getSettings()
   return {
-    name: f(company.legalNameVi),
-    short_name: f(company.brandName),
+    name: f(settings.legalNameVi),
+    short_name: f(settings.brandName),
     description:
       'Công ty dịch vụ và phát triển giáo dục: giáo dục ngôn ngữ, tư vấn du học và phát triển giáo dục.',
     lang: 'vi-VN',

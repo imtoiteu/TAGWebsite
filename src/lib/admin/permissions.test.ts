@@ -22,7 +22,13 @@ const EXPECTED: Record<string, Record<string, boolean>> = {
   'enquiries:delete': { owner: true,  manager: true,  consultant: false, viewer: false },
   'content:read':     { owner: true,  manager: true,  consultant: false, viewer: true },
   'content:write':    { owner: true,  manager: true,  consultant: false, viewer: false },
-  'content:publish':  { owner: true,  manager: false, consultant: false, viewer: false },
+  // A manager publishes. The whole point of the portal is that non-developer
+  // staff operate the website; reserving publication for the owner would mean
+  // every content change waits on one person.
+  'content:publish':  { owner: true,  manager: true,  consultant: false, viewer: false },
+  // Destroying a document is owner-only. Archiving is the normal removal and
+  // needs only content:write.
+  'content:delete':   { owner: true,  manager: false, consultant: false, viewer: false },
   'users:manage':     { owner: true,  manager: false, consultant: false, viewer: false },
   'audit:read':       { owner: true,  manager: true,  consultant: false, viewer: false },
 }
@@ -76,6 +82,17 @@ describe('role invariants', () => {
       if (can(role, 'enquiries:write')) expect(can(role, 'enquiries:read')).toBe(true)
       if (can(role, 'content:write')) expect(can(role, 'content:read')).toBe(true)
       if (can(role, 'content:publish')) expect(can(role, 'content:write')).toBe(true)
+      if (can(role, 'content:delete')) expect(can(role, 'content:write')).toBe(true)
+    }
+  })
+
+  it('lets only the owner destroy content permanently', () => {
+    expect(adminRoles.filter((role) => can(role, 'content:delete'))).toEqual(['owner'])
+  })
+
+  it('never lets a role publish content it cannot read', () => {
+    for (const role of adminRoles) {
+      if (can(role, 'content:publish')) expect(can(role, 'content:read')).toBe(true)
     }
   })
 

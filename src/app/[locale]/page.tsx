@@ -17,13 +17,7 @@ import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
 import { Eyebrow, Marked, Section, SectionHeading } from '@/components/ui/Section'
 import { directionPoints, enrolmentSteps, positioning, principles } from '@/content/home'
-import {
-  getAreas,
-  getArticles,
-  getFeaturedCourses,
-  getProgramsByArea,
-  isAreaActive,
-} from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
@@ -58,9 +52,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const locale = raw as Locale
 
   const dict = getDictionary(locale)
-  const areas = getAreas()
-  const featuredCourses = getFeaturedCourses()
-  const articles = getArticles().slice(0, 3)
+  const content = await getContent()
+  const areas = content.getAreas()
+  const featuredCourses = content.getFeaturedCourses()
+  const articles = content.getArticles().slice(0, 3)
 
   return (
     <>
@@ -133,7 +128,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 </h2>
                 <ol className="mt-6 flex flex-col">
                   {areas.map((area) => {
-                    const active = isAreaActive(area.id)
+                    const active = content.isAreaActive(area.id)
                     const Icon = programIcons[area.icon as ProgramIconKey] ?? programIcons.language
                     const theme = areaTheme(area.id)
                     return (
@@ -313,10 +308,10 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <Reveal key={area.id} delay={index * 80} className="flex">
                 <AreaCard
                   area={area}
-                  programs={getProgramsByArea(area.id)}
-                  isActive={isAreaActive(area.id)}
+                  programs={content.getProgramsByArea(area.id)}
+                  isActive={content.isAreaActive(area.id)}
                   locale={locale}
-                  featured={isAreaActive(area.id)}
+                  featured={content.isAreaActive(area.id)}
                   className="w-full"
                 />
               </Reveal>
@@ -433,11 +428,22 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             />
 
             {/* One lead article, two supporting: an index of three equal cards
-                gives the eye nowhere to land. */}
-            <div className="mt-12 grid gap-x-12 gap-y-12 lg:grid-cols-12">
+                gives the eye nowhere to land.
+
+                The lead is `stacked`, not split. Its column is 7 of 12 — around
+                670px at desktop — and the split treatment would spend 46% of
+                that on the cover, leaving the `text-h2` headline a column too
+                narrow to set more than two words a line. Stacked, the headline
+                gets the full column and the cover becomes the widest image in
+                the section, which is what makes it read as the lead at all.
+
+                `items-start` matters: the supporting column is the taller of the
+                two, and stretching the lead to match it would strand the cover
+                above a large gap. */}
+            <div className="mt-12 grid items-start gap-x-12 gap-y-14 lg:grid-cols-12">
               <Reveal className="lg:col-span-7">
                 {articles[0] ? (
-                  <ArticleCard article={articles[0]} locale={locale} feature />
+                  <ArticleCard article={articles[0]} locale={locale} feature stacked />
                 ) : null}
               </Reveal>
               <div className="flex flex-col gap-10 lg:col-span-5">

@@ -1,3 +1,4 @@
+import { getSettings } from '@/lib/settings/store'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
@@ -11,7 +12,8 @@ import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
 import { buildMetadata } from '@/lib/seo'
-import { company, f } from '@/lib/site-config'
+import { f } from '@/lib/site-config'
+import { formatDate } from '@/lib/format'
 
 export async function generateMetadata({
   params,
@@ -38,29 +40,34 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
   const dict = getDictionary(locale)
+  const settings = await getSettings()
 
   const legalRows = [
     {
       label: locale === 'vi' ? 'Tên đầy đủ' : 'Registered name',
-      value: locale === 'vi' ? f(company.legalNameVi) : f(company.legalNameEn),
+      value: locale === 'vi' ? f(settings.legalNameVi) : f(settings.legalNameEn),
     },
-    { label: locale === 'vi' ? 'Tên viết tắt' : 'Short name', value: f(company.shortName) },
+    { label: locale === 'vi' ? 'Tên viết tắt' : 'Short name', value: f(settings.shortName) },
     {
       label: dict.footer.businessRegistration,
-      value: f(company.businessRegistrationNumber),
+      value: f(settings.businessRegistrationNumber),
+    },
+    {
+      label: locale === 'vi' ? 'Ngày đăng ký lần đầu' : 'First registered',
+      value: formatDate(f(settings.businessRegistrationDate), locale),
     },
     {
       label: locale === 'vi' ? 'Nơi cấp' : 'Issuing authority',
-      value: f(company.businessRegistrationAuthority),
+      value: f(settings.businessRegistrationAuthority),
     },
-    { label: dict.footer.taxCode, value: f(company.taxCode) },
+    { label: dict.footer.taxCode, value: f(settings.taxCode) },
     {
       label: locale === 'vi' ? 'Người đại diện' : 'Legal representative',
-      value: f(company.legalRepresentative),
+      value: f(settings.legalRepresentative),
     },
     {
       label: dict.contact.addressTitle,
-      value: `${f(company.addressLine)}, ${f(company.addressCity)}, ${f(company.addressCountry)}`,
+      value: `${f(settings.addressLine)}, ${f(settings.addressCity)}, ${f(settings.addressCountry)}`,
     },
   ]
 

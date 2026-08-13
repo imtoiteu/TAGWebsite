@@ -16,6 +16,7 @@
     "db:migrate": "dotenv -e .env.local -- tsx scripts/db-migrate.ts",
     "db:studio": "dotenv -e .env.local -- drizzle-kit studio",
     "content:report": "tsx scripts/content-report.ts",
+    "content:seed": "dotenv -e .env.local -- tsx scripts/seed-content.ts",
     "contrast:report": "tsx scripts/contrast-report.ts",
     "brand:build": "tsx scripts/build-brand-assets.ts"
   },

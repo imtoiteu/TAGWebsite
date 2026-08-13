@@ -20,6 +20,18 @@ import { cn } from '@/lib/cn'
  * — which is the single worst thing generated artwork can read as, because it
  * tells the visitor the page has failed rather than that it is designed.
  *
+ * ── The safe band ──────────────────────────────────────────────────────────
+ *
+ * The artwork is composed on a 64×64 square but is almost always shown in a
+ * wide frame, and `preserveAspectRatio="slice"` crops to fill: a 16:9 cover
+ * keeps only y ≈ 12–52 of the viewBox, discarding the top and bottom fifth.
+ *
+ * So every variant must put its subject inside roughly **y 14–50** and let the
+ * linework run off the LEFT and RIGHT edges instead. Bleeding sideways reads as
+ * a fragment of something larger; losing the top and bottom of a composition
+ * that was centred on the square reads as a broken image. Check any new variant
+ * at 16:9 and not just as a square.
+ *
  * Replace this wholesale the day real photography exists. Every call site takes
  * a `seed` and a `className` and nothing else, so that is a component swap.
  */
@@ -88,36 +100,61 @@ export function Motif({
   const shapes: React.ReactNode[] = []
 
   if (pick === 'arc') {
+    /**
+     * A fan of concentric arcs swung from one corner.
+     *
+     * The radii deliberately run past the frame so that every arc crosses the
+     * SAFE BAND described above. An earlier version anchored the whole family
+     * at `y = 8` with radii topping out at 56, which put the anchor inside the
+     * strip that a 16:9 cover crops away — the visible result was three short
+     * strokes in one corner and an otherwise bare plate, indistinguishable from
+     * an image that had failed to load. Radii stop short of 82: the far corner
+     * of the cropped band sits ~82 units from the near corner, so anything
+     * larger is drawn entirely outside the visible area.
+     */
+    const corners: [number, number][] = [
+      [0, 0],
+      [G, 0],
+      [0, G],
+      [G, G],
+    ]
+    const [cx, cy] = corners[Math.floor(next() * corners.length)]!
     const count = 5
-    const hit = 1 + Math.floor(next() * (count - 1))
-    const ox = -6 + next() * 10
+    // Never the innermost or outermost — those hug a corner or graze the edge,
+    // so the single magenta element would read as a stray mark.
+    const hit = 1 + Math.floor(next() * (count - 2))
+    const base = 14 + next() * 6
     for (let i = 0; i < count; i += 1) {
-      const r = 16 + i * 10
       const on = i === hit
       shapes.push(
-        <path
+        <circle
           key={i}
-          d={`M ${ox} ${8 + r} A ${r} ${r} 0 0 1 ${ox + r} 8`}
+          cx={cx}
+          cy={cy}
+          r={base + i * 14}
           fill="none"
-          strokeWidth={on ? 2 : 1.5}
+          strokeWidth={on ? 2.2 : 1.5}
           className={cn('stroke-current', on ? accent : i % 2 === 0 ? mid : soft)}
         />,
       )
     }
   } else if (pick === 'rings') {
-    const cx = 22 + next() * 20
-    const cy = 22 + next() * 20
-    const count = 4
-    const hit = Math.floor(next() * count)
+    // Kept near the middle so the centre survives the crop, with the outermost
+    // rings running off the edges — a ring family entirely inside the frame
+    // reads as a diagram, not as artwork.
+    const cx = 20 + next() * 24
+    const cy = 26 + next() * 12
+    const count = 5
+    const hit = 1 + Math.floor(next() * (count - 1))
     for (let i = 0; i < count; i += 1) {
       shapes.push(
         <circle
           key={i}
           cx={cx}
           cy={cy}
-          r={7 + i * 8.5}
+          r={8 + i * 10}
           fill="none"
-          strokeWidth={i === hit ? 2 : 1.5}
+          strokeWidth={i === hit ? 2.2 : 1.5}
           className={cn('stroke-current', i === hit ? accent : i % 2 === 0 ? mid : soft)}
         />,
       )
@@ -146,12 +183,18 @@ export function Motif({
   } else {
     // A scatter of small open squares on the mark's own grid, thinning out
     // across the diagonal. One is filled, in the accent.
+    //
+    // Seven columns run the full width while the five rows stay inside the safe
+    // band, so the scatter bleeds off the left and right edges — which reads as
+    // a fragment of a larger field — but never loses its top or bottom row to
+    // the crop. The floor on the probability keeps the sparse corner populated:
+    // with the old 0.25 floor a low seed could empty most of the plate.
     const step = 9
     const cells: { x: number; y: number }[] = []
-    for (let row = 0; row < 6; row += 1) {
-      for (let col = 0; col < 6; col += 1) {
-        const bias = 1 - (row + col) / 12
-        if (next() < 0.25 + bias * 0.6) cells.push({ x: 6 + col * step, y: 6 + row * step })
+    for (let row = 0; row < 5; row += 1) {
+      for (let col = 0; col < 7; col += 1) {
+        const bias = 1 - (row + col) / 11
+        if (next() < 0.42 + bias * 0.5) cells.push({ x: -2 + col * step, y: 14 + row * step })
       }
     }
     const hit = Math.floor(next() * Math.max(cells.length, 1))

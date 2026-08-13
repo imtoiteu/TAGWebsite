@@ -5,7 +5,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { ArticleIndex } from '@/components/content/ArticleIndex'
 import { Container } from '@/components/ui/Container'
 import { Section } from '@/components/ui/Section'
-import { getArticles, getUsedArticleCategories } from '@/lib/content/source'
+import { getContent } from '@/lib/content/source'
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { buildMetadata } from '@/lib/seo'
@@ -35,6 +35,7 @@ export default async function ResourcesPage({ params }: { params: Promise<{ loca
   if (!isLocale(raw)) notFound()
   const locale = raw as Locale
   const dict = getDictionary(locale)
+  const content = await getContent()
 
   return (
     <>
@@ -56,8 +57,8 @@ export default async function ResourcesPage({ params }: { params: Promise<{ loca
       </Section>
 
       <ArticleIndex
-        articles={getArticles()}
-        categories={getUsedArticleCategories()}
+        articles={content.getArticles()}
+        categories={content.getUsedArticleCategories()}
         locale={locale}
       />
     </>

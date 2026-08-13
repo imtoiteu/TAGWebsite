@@ -1,19 +1,25 @@
 import { AlertIcon } from '@/components/icons'
-import { outstandingPlaceholders } from '@/lib/site-config'
+import { getSettings } from '@/lib/settings/store'
+import { outstandingSettings } from '@/lib/settings/store'
 
 /**
- * A development-only banner listing company fields that still hold placeholder
- * data.
+ * A development-only banner listing company fields nobody has confirmed yet.
  *
- * The point is that unreplaced placeholders are impossible to forget: they are
- * visible on every page during development, and the banner disappears by itself
- * once `site-config.ts` has no `placeholder` entries left. It renders nothing in
- * production, so it can never leak to visitors.
+ * The point is that unverified data is impossible to forget: it is visible on
+ * every page during development, and the banner disappears by itself once every
+ * field is marked verified. It renders nothing in production, so it can never
+ * leak to visitors.
+ *
+ * It now reads the DATABASE settings rather than `site-config.ts`, so ticking
+ * "Đã xác minh" in the admin portal is what makes it go away. The pointer in
+ * the copy changed with it — sending somebody to edit a TypeScript file for
+ * something they can now fix in a form would be worse than saying nothing.
  */
-export function PlaceholderNotice() {
+export async function PlaceholderNotice() {
   if (process.env.NODE_ENV === 'production') return null
 
-  const outstanding = outstandingPlaceholders()
+  const settings = await getSettings()
+  const outstanding = outstandingSettings(settings)
   if (outstanding.length === 0) return null
 
   return (
@@ -22,10 +28,9 @@ export function PlaceholderNotice() {
         <AlertIcon className="mt-px size-4 shrink-0" />
         <span>
           <strong className="font-semibold">Development notice —</strong> {outstanding.length} company
-          field{outstanding.length === 1 ? '' : 's'} still contain placeholder data:{' '}
-          <code className="font-mono">{outstanding.join(', ')}</code>. Edit{' '}
-          <code className="font-mono">src/lib/site-config.ts</code> and see{' '}
-          <code className="font-mono">docs/PLACEHOLDERS.md</code>. This banner is hidden in production
+          field{outstanding.length === 1 ? '' : 's'} have not been verified:{' '}
+          <code className="font-mono">{outstanding.join(', ')}</code>. Confirm them at{' '}
+          <code className="font-mono">/admin/settings</code>. This banner is hidden in production
           builds.
         </span>
       </p>

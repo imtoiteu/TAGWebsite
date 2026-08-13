@@ -15,6 +15,19 @@ export const adminRoutes = {
   users: '/admin/users',
   audit: '/admin/audit',
 
+  /** The content hub — one card per managed type. */
+  content: '/admin/content',
+  contentList: (segment: string) => `/admin/content/${segment}`,
+  contentNew: (segment: string) => `/admin/content/${segment}/new`,
+  contentEdit: (segment: string, id: string) =>
+    `/admin/content/${segment}/${encodeURIComponent(id)}`,
+  /** Renders the real public page against unpublished content. */
+  contentPreview: (segment: string, id: string) =>
+    `/admin/content/${segment}/${encodeURIComponent(id)}/preview`,
+
+  settings: '/admin/settings',
+  checklist: '/admin/checklist',
+
   signIn: '/admin/sign-in',
   noAccess: '/admin/no-access',
   suspended: '/admin/suspended',

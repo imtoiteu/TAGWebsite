@@ -1,12 +1,8 @@
-import { areas as rawAreas } from '@/content/areas'
-import { articles as rawArticles } from '@/content/articles'
-import { courses as rawCourses } from '@/content/courses'
-import { destinations as rawDestinations } from '@/content/destinations'
-import { faqs as rawFaqs } from '@/content/faqs'
-import { pathways as rawPathways } from '@/content/pathways'
-import { programs as rawPrograms } from '@/content/programs'
-import { teachers as rawTeachers } from '@/content/teachers'
-import { testimonials as rawTestimonials } from '@/content/testimonials'
+import { cache } from 'react'
+import { isDatabaseConfigured } from '@/db/client'
+import { contentTypes, type ContentType } from '@/db/schema'
+import { contentTypeDefinitions } from './registry'
+import { loadCorpus, type Corpus } from './store'
 import {
   areaSchema,
   articleSchema,
@@ -34,33 +30,38 @@ import { z } from 'zod'
  *  THE CONTENT REPOSITORY
  * ═══════════════════════════════════════════════════════════════════════════
  *
- * This module is the ONLY place that knows content currently comes from
- * TypeScript files. Everything above it — queries in `source.ts`, and page
- * components above those — depends on the `ContentRepository` shape, never on
- * the storage mechanism.
+ * This module is the ONLY place that knows where content comes from.
+ * Everything above it — queries in `source.ts`, and page components above
+ * those — depends on the `ContentRepository` shape, never on the storage
+ * mechanism.
  *
- *   UI  →  queries (source.ts)  →  ContentRepository  →  data source
+ *   UI  →  queries (source.ts)  →  ContentRepository  →  content_documents
  *
- * ── Migrating to a database or CMS ────────────────────────────────────────
+ * ── The source of truth is the database ────────────────────────────────────
  *
- * Implement `ContentRepository` against the new source and swap which
- * implementation `getRepository()` returns:
+ * `content_documents`, edited through `/admin/content`. The TypeScript files
+ * under `src/content/` are no longer read by the running site: they are the
+ * SEED, imported once by `scripts/seed-content.ts`, and kept in the repository
+ * as the initial corpus and as documentation of the intended shape of each
+ * entity. Editing one of them changes nothing that a visitor sees.
  *
- *   class PostgresContentRepository implements ContentRepository { … }
+ * ── The fallback, and why it is deliberately narrow ────────────────────────
  *
- * Two practical notes for whoever does that:
+ * There is exactly ONE circumstance in which the seed files are served:
+ * `DATABASE_URL` is not set at all. That keeps `npm run build`, a fresh clone
+ * and CI working without provisioning Postgres first, which is worth
+ * preserving.
  *
- *   1. The interface is intentionally SYNCHRONOUS, because a file-backed
- *      source needs no I/O. A database does. When you migrate, change the
- *      interface to return promises and make the `source.ts` query functions
- *      `async`; page components are already `async` server components, so they
- *      only need `await` added at each call site. No component changes shape.
+ * It does NOT fall back when the database is configured and erroring. That
+ * would be the "silent hard-coded fallback overriding database content" this
+ * architecture exists to eliminate: an editor unpublishes a teacher, the
+ * database has a bad minute, and the teacher reappears — with no error anywhere
+ * to explain it. A configured-but-unreachable database throws, and the error
+ * boundary says so.
  *
- *   2. Keep the Zod schemas. They are the contract between the data source and
- *      the UI, and validating rows coming out of a database catches drift that
- *      a TypeScript type alone cannot.
- *
- * See docs/ARCHITECTURE.md § Content layer.
+ * A configured but UNSEEDED database is the third case. It also serves the
+ * seed, because an empty site is not a useful thing to render, but it logs a
+ * loud warning naming the script to run — see `getRepository`.
  */
 export interface ContentRepository {
   readonly areas: Area[]
@@ -77,8 +78,10 @@ export interface ContentRepository {
 /**
  * Validates a collection, throwing with a readable path on failure.
  *
- * Runs at module load — which for statically rendered pages means build time —
- * so a malformed entry fails the build rather than shipping a broken page.
+ * Used only for the seed files, where a malformed entry is a developer error
+ * that should fail the build. Documents coming out of the database go through
+ * `store.ts#parseRows` instead, which drops and logs rather than throwing —
+ * see the note there about why one bad row must not take down a page.
  */
 function parseAll<T>(schema: z.ZodType<T>, items: unknown[], label: string): T[] {
   return items.map((item, index) => {
@@ -93,191 +96,110 @@ function parseAll<T>(schema: z.ZodType<T>, items: unknown[], label: string): T[]
   })
 }
 
-// ── The static (file-backed) implementation ──────────────────────────────────
+// ── The seed (file-backed) implementation ────────────────────────────────────
 
-const areas = parseAll(areaSchema, rawAreas, 'area').sort((a, b) => a.order - b.order)
-const programs = parseAll(programSchema, rawPrograms, 'program').sort((a, b) => a.order - b.order)
-const courses = parseAll(courseSchema, rawCourses, 'course').sort((a, b) => a.order - b.order)
-const pathways = parseAll(pathwaySchema, rawPathways, 'pathway')
-const destinations = parseAll(destinationSchema, rawDestinations, 'destination')
-const teachers = parseAll(teacherSchema, rawTeachers, 'teacher')
-const articles = parseAll(articleSchema, rawArticles, 'article').sort((a, b) =>
-  b.publishedAt.localeCompare(a.publishedAt),
-)
-const testimonials = parseAll(testimonialSchema, rawTestimonials, 'testimonial')
-const faqs = parseAll(faqSchema, rawFaqs, 'faq')
+let seedCache: ContentRepository | null = null
 
 /**
- * Cross-entity checks that a per-entity schema cannot express.
+ * The seed corpus, parsed on first use.
  *
- * A dangling id would otherwise render as a silently missing teacher or FAQ —
- * the kind of defect nobody notices until a customer does.
+ * Lazy rather than at module load: the database path never needs it, and
+ * parsing several hundred documents to throw them away on every cold start of
+ * a normally-configured deployment is pure waste.
  */
-function assertReferentialIntegrity(): void {
-  const areaIds = new Set(areas.map((a) => a.id))
-  const programIds = new Set(programs.map((p) => p.id))
-  const courseIds = new Set(courses.map((c) => c.id))
-  const teacherIds = new Set(teachers.map((t) => t.id))
-  const faqIds = new Set(faqs.map((f) => f.id))
-  const errors: string[] = []
+export function getSeedRepository(): ContentRepository {
+  if (seedCache) return seedCache
 
-  const checkFaqs = (ids: readonly string[], owner: string) => {
-    for (const id of ids) {
-      if (!faqIds.has(id)) errors.push(`${owner} references unknown FAQ "${id}"`)
-    }
+  const d = contentTypeDefinitions
+  seedCache = {
+    areas: parseAll(areaSchema, [...d.area.seed], 'area').sort((a, b) => a.order - b.order),
+    programs: parseAll(programSchema, [...d.program.seed], 'program').sort(
+      (a, b) => a.order - b.order,
+    ),
+    courses: parseAll(courseSchema, [...d.course.seed], 'course').sort(
+      (a, b) => a.order - b.order,
+    ),
+    pathways: parseAll(pathwaySchema, [...d.pathway.seed], 'pathway'),
+    destinations: parseAll(destinationSchema, [...d.destination.seed], 'destination'),
+    teachers: parseAll(teacherSchema, [...d.teacher.seed], 'teacher'),
+    articles: parseAll(articleSchema, [...d.article.seed], 'article').sort((a, b) =>
+      b.publishedAt.localeCompare(a.publishedAt),
+    ),
+    testimonials: parseAll(testimonialSchema, [...d.testimonial.seed], 'testimonial'),
+    faqs: parseAll(faqSchema, [...d.faq.seed], 'faq'),
   }
-  const checkTeachers = (ids: readonly string[], owner: string) => {
-    for (const id of ids) {
-      if (!teacherIds.has(id)) errors.push(`${owner} references unknown teacher "${id}"`)
-    }
-  }
-
-  for (const area of areas) {
-    checkFaqs(area.faqIds, `Area "${area.id}"`)
-    if (!programs.some((p) => p.areaId === area.id)) {
-      errors.push(`Area "${area.id}" has no programs — it would render as an empty pillar`)
-    }
-  }
-
-  for (const program of programs) {
-    if (!areaIds.has(program.areaId)) {
-      errors.push(`Program "${program.id}" references unknown area "${program.areaId}"`)
-    }
-    checkFaqs(program.faqIds, `Program "${program.id}"`)
-    checkTeachers(program.teacherIds, `Program "${program.id}"`)
-
-    // An active course-kind program with no courses is a broken promise to a
-    // visitor who is ready to buy.
-    if (program.kind === 'courses' && program.status === 'active') {
-      if (!courses.some((c) => c.programId === program.id)) {
-        errors.push(`Program "${program.id}" is active with kind 'courses' but has no courses`)
-      }
-    }
-  }
-
-  for (const course of courses) {
-    if (!programIds.has(course.programId)) {
-      errors.push(`Course "${course.id}" references unknown program "${course.programId}"`)
-    }
-    checkTeachers(course.teacherIds, `Course "${course.id}"`)
-    checkFaqs(course.faqIds, `Course "${course.id}"`)
-  }
-
-  for (const pathway of pathways) {
-    if (!programIds.has(pathway.programId)) {
-      errors.push(`Pathway "${pathway.id}" references unknown program "${pathway.programId}"`)
-    }
-    for (const stage of pathway.stages) {
-      if (stage.courseId && !courseIds.has(stage.courseId)) {
-        errors.push(`Pathway "${pathway.id}" stage ${stage.code} references unknown course "${stage.courseId}"`)
-      }
-      // A stage cannot claim to be taught while pointing at nothing bookable,
-      // and cannot link a course while claiming not to be offered.
-      if (!stage.offered && stage.courseId) {
-        errors.push(`Pathway "${pathway.id}" stage ${stage.code} is not offered but links a course`)
-      }
-    }
-  }
-
-  for (const teacher of teachers) {
-    for (const id of teacher.programIds) {
-      if (!programIds.has(id)) {
-        errors.push(`Teacher "${teacher.id}" references unknown program "${id}"`)
-      }
-    }
-  }
-
-  for (const article of articles) {
-    if (article.authorId && !teacherIds.has(article.authorId)) {
-      errors.push(`Article "${article.id}" references unknown author "${article.authorId}"`)
-    }
-    if (article.areaId && !areaIds.has(article.areaId)) {
-      errors.push(`Article "${article.id}" references unknown area "${article.areaId}"`)
-    }
-  }
-
-  for (const testimonial of testimonials) {
-    if (testimonial.programId && !programIds.has(testimonial.programId)) {
-      errors.push(`Testimonial "${testimonial.id}" references unknown program "${testimonial.programId}"`)
-    }
-  }
-
-  // Slugs must be unique per locale, or two pages collide on one route.
-  for (const locale of ['vi', 'en'] as const) {
-    const collections: [string, { slug: Record<'vi' | 'en', string> }[]][] = [
-      ['area', areas],
-      ['program', programs],
-      ['course', courses],
-      ['article', articles],
-    ]
-    for (const [label, items] of collections) {
-      const seen = new Set<string>()
-      for (const item of items) {
-        if (seen.has(item.slug[locale])) {
-          errors.push(`Duplicate ${label} slug "${item.slug[locale]}" for locale "${locale}"`)
-        }
-        seen.add(item.slug[locale])
-      }
-    }
-  }
-
-  if (errors.length > 0) {
-    throw new Error(`Content referential integrity failed:\n${errors.map((e) => `  • ${e}`).join('\n')}`)
-  }
+  return seedCache
 }
 
-assertReferentialIntegrity()
+// ── The database implementation ──────────────────────────────────────────────
 
 /**
- * Optional production gate.
+ * Shapes a raw corpus into the repository, applying the orderings the UI
+ * assumes.
  *
- * With `CONTENT_REQUIRE_VERIFIED=true`, the build fails while any content is
- * still marked `demo`. Turn this on in the production pipeline once real data
- * has landed, so sample content can never ship by accident.
+ * Sorting lives here rather than in SQL because two of the orderings are not
+ * `sort_order`: articles go newest-first by their own `publishedAt` (an
+ * editorial date the author sets, not the row's), and everything else goes by
+ * the `order` field that the reorder controls maintain.
  */
-function assertNoDemoContentIfRequired(): void {
-  if (process.env.CONTENT_REQUIRE_VERIFIED !== 'true') return
+function shape(corpus: Corpus): ContentRepository {
+  const typed = <T>(type: ContentType) => corpus[type] as T[]
 
-  const offenders: string[] = []
-  const check = (label: string, items: { id: string; provenance: string }[]) => {
-    for (const item of items) {
-      if (item.provenance === 'demo') offenders.push(`${label}: ${item.id}`)
+  return {
+    areas: typed<Area>('area').sort((a, b) => a.order - b.order),
+    programs: typed<Program>('program').sort((a, b) => a.order - b.order),
+    courses: typed<Course>('course').sort((a, b) => a.order - b.order),
+    pathways: typed<Pathway>('pathway'),
+    destinations: typed<Destination>('destination'),
+    teachers: typed<Teacher>('teacher'),
+    articles: typed<Article>('article').sort((a, b) => b.publishedAt.localeCompare(a.publishedAt)),
+    testimonials: typed<Testimonial>('testimonial'),
+    faqs: typed<Faq>('faq'),
+  }
+}
+
+function corpusIsEmpty(corpus: Corpus): boolean {
+  return contentTypes.every((type) => corpus[type].length === 0)
+}
+
+let warnedUnseeded = false
+
+/**
+ * The active repository, resolved once per request.
+ *
+ * `cache()` is React's per-request memo: a page that renders a header, a
+ * footer and three content blocks resolves the corpus once, not five times.
+ * It does NOT persist between requests, which is what makes an admin edit
+ * visible on the next render rather than after a redeploy.
+ */
+export const getRepository = cache(async (): Promise<ContentRepository> => {
+  if (!isDatabaseConfigured()) return getSeedRepository()
+
+  const corpus = await loadCorpus()
+
+  if (corpusIsEmpty(corpus)) {
+    if (!warnedUnseeded) {
+      warnedUnseeded = true
+      console.warn(
+        '[content] content_documents is empty — serving the seed files from src/content/. ' +
+          'Run `npm run content:seed` to import them, after which the admin portal becomes ' +
+          'the source of truth. See docs/CONTENT.md.',
+      )
     }
+    return getSeedRepository()
   }
-  check('area', areas)
-  check('program', programs)
-  check('course', courses)
-  check('pathway', pathways)
-  check('destination', destinations)
-  check('teacher', teachers)
-  check('article', articles)
-  check('faq', faqs)
-  check('testimonial', testimonials)
 
-  if (offenders.length > 0) {
-    throw new Error(
-      `CONTENT_REQUIRE_VERIFIED is set, but ${offenders.length} entries are still marked 'demo':\n` +
-        offenders.map((o) => `  • ${o}`).join('\n') +
-        '\n\nSee docs/DEMO-DATA.md.',
-    )
-  }
-}
+  return shape(corpus)
+})
 
-assertNoDemoContentIfRequired()
-
-const staticRepository: ContentRepository = {
-  areas,
-  programs,
-  courses,
-  pathways,
-  destinations,
-  teachers,
-  articles,
-  testimonials,
-  faqs,
-}
-
-/** Returns the active repository. Swap the implementation here to migrate. */
-export function getRepository(): ContentRepository {
-  return staticRepository
-}
+/**
+ * The repository INCLUDING drafts, scheduled and archived documents.
+ *
+ * Used only by the admin preview route, which renders a real public page
+ * against unpublished content. Never reachable from a public route — see
+ * `app/admin/(portal)/content/[type]/[id]/preview`.
+ */
+export const getPreviewRepository = cache(async (): Promise<ContentRepository> => {
+  if (!isDatabaseConfigured()) return getSeedRepository()
+  return shape(await loadCorpus({ includeUnpublished: true }))
+})
