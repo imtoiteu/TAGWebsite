@@ -40,3 +40,10 @@ npm-debug.log*
 # ...but the template MUST be committed: it is the documented setup step
 # (`cp .env.example .env.local`) and the only list of what the app needs.
 !.env.example
+
+# Vendored AI-agent skill bundles, fetched by tooling rather than written here.
+# `AGENTS.md` is the instruction file for this repo and IS committed; these are
+# third-party reference bundles (Clerk, Neon) that regenerate on demand.
+/.claude/
+/.agents/
+/skills-lock.json

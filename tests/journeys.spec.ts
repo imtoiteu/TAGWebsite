@@ -151,7 +151,37 @@ test.describe('Enquiry form', () => {
     await page.getByLabel(/^Email/i).fill('tran.b@example.com')
     await page.getByLabel(/Nội dung cần trao đổi/i).fill('Tôi muốn tìm hiểu khoá giao tiếp.')
 
-    await page.getByRole('button', { name: /Gửi thông tin/i }).click()
+    /**
+     * Click until the POST actually leaves the browser.
+     *
+     * The submit handler only exists once the form has hydrated. Under a full
+     * parallel run the click can land first and is then silently swallowed —
+     * no request, no error, the form just sits there.
+     *
+     * An earlier version waited for `networkidle` before clicking. That is the
+     * wrong tool and caused the very hang it was meant to prevent: Playwright
+     * discourages it precisely because under concurrent load the network may
+     * never go quiet for 500ms, so the wait burns the entire test timeout and
+     * the failure reads as a broken form rather than a busy machine.
+     *
+     * Retrying a real click is bounded, needs no guess about hydration timing,
+     * and cannot hang. The success view replaces the form on the first
+     * accepted submission, so the loop stops rather than double-submitting.
+     */
+    const submitButton = page.getByRole('button', { name: /Gửi thông tin/i })
+    const isLeadPost = (response: import('@playwright/test').Response) =>
+      response.url().includes('/api/leads') && response.request().method() === 'POST'
+
+    let response: import('@playwright/test').Response | null = null
+    for (let attempt = 0; attempt < 5 && !response; attempt += 1) {
+      if (!(await submitButton.isVisible())) break
+      const pending = page.waitForResponse(isLeadPost, { timeout: 5_000 }).catch(() => null)
+      await submitButton.click()
+      response = await pending
+    }
+
+    expect(response, 'the form never issued a POST to /api/leads').not.toBeNull()
+    expect(response!.status(), 'the enquiry endpoint rejected a valid submission').toBe(201)
 
     await expect(page.getByText(/Đã nhận được thông tin của bạn/i)).toBeVisible({ timeout: 15_000 })
   })

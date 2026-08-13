@@ -6,18 +6,29 @@ import type { Lead, StoredLead } from './schema'
 /**
  * Lead storage.
  *
- * Deliberately an interface with a file-backed default rather than a database.
- * The first release has no other reason to run a database, and an unused
- * Postgres instance is pure operational cost plus an additional attack surface.
+ * The real sink is `postgres`, which writes the enquiry into the table the
+ * admin portal reads. It is selected automatically whenever `DATABASE_URL` is
+ * set, so a correctly provisioned deployment cannot accidentally run on a
+ * weaker one.
  *
- * Two sinks ship:
- *   • `file`    — appends JSON Lines to LEAD_STORE_PATH. Default in development.
- *   • `console` — structured log only. Default in production until configured,
- *                 so a misconfigured deployment loses nothing silently to disk
- *                 on an ephemeral filesystem.
+ * The other two remain for development and for degraded operation:
+ *   • `file`     — appends JSON Lines to LEAD_STORE_PATH. Default with no
+ *                  database configured in development.
+ *   • `console`  — structured log only. The last-resort default, so a
+ *                  misconfigured deployment writes somewhere recoverable rather
+ *                  than to a disk that disappears with the instance.
+ *
+ * ── Losing an enquiry is the worst outcome this system has ─────────────────
+ *
+ * Everything on the public site exists to produce these. So when the primary
+ * sink fails, `saveLead` writes the full payload to the console under a
+ * distinctive marker BEFORE rethrowing. The visitor still gets an honest
+ * failure and can retry, and if they do not, the enquiry is still recoverable
+ * from the runtime logs. Swallowing the error and returning 200 would be worse
+ * in every direction: the person believes they have been heard, and nobody has
+ * a record of them.
  *
  * To add email or a CRM, implement `LeadSink` and register it in `getSink()`.
- * Nothing else in the codebase needs to change.
  */
 
 export interface LeadSink {
@@ -54,10 +65,40 @@ const consoleSink: LeadSink = {
   },
 }
 
+/**
+ * The database sink.
+ *
+ * Imported lazily so that a deployment with no `DATABASE_URL` — and the public
+ * site's static build, which never calls this — does not pull the Postgres
+ * driver into the module graph at all.
+ */
+const postgresSink: LeadSink = {
+  name: 'postgres',
+  async save(lead) {
+    const { insertEnquiry } = await import('@/lib/enquiries/repository')
+    await insertEnquiry({
+      name: lead.name,
+      phone: lead.phone,
+      email: lead.email,
+      interest: lead.interest,
+      learnerType: lead.learnerType,
+      contactTime: lead.contactTime,
+      message: lead.message,
+      locale: lead.locale,
+      sourceHash: lead.sourceHash,
+    })
+  },
+}
+
 function getSink(): LeadSink {
   const configured = process.env.LEAD_SINK
+  if (configured === 'postgres') return postgresSink
   if (configured === 'file') return fileSink
   if (configured === 'console') return consoleSink
+
+  // A provisioned database is always the best available answer, and choosing it
+  // automatically means nobody has to remember to set LEAD_SINK on deploy.
+  if (process.env.DATABASE_URL) return postgresSink
   return process.env.NODE_ENV === 'production' ? consoleSink : fileSink
 }
 
@@ -72,6 +113,22 @@ export async function saveLead(lead: Lead, sourceIp: string): Promise<StoredLead
     sourceHash: hashSource(sourceIp),
   }
 
-  await getSink().save(stored)
+  const sink = getSink()
+  try {
+    await sink.save(stored)
+  } catch (error) {
+    /**
+     * Last line of defence. Grep `[lead][unsaved]` to recover enquiries from a
+     * window where the database was unreachable. Kept on one line so a log
+     * aggregator captures the whole record as a single event.
+     */
+    console.error(
+      `[lead][unsaved] sink=${sink.name}`,
+      JSON.stringify(stored),
+      error instanceof Error ? error.message : error,
+    )
+    throw error
+  }
+
   return stored
 }

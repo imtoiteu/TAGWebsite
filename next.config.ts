@@ -50,10 +50,27 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      /**
+       * The strict policy, for the public site only.
+       *
+       * `/admin` is excluded because Clerk's middleware emits its own CSP for
+       * those routes, listing the origins its JavaScript needs. A response
+       * carrying two `Content-Security-Policy` headers is evaluated against the
+       * INTERSECTION of both, so leaving this rule matching `/admin` would
+       * block Clerk no matter what Clerk added. See `src/proxy.ts`.
+       *
+       * The negative lookahead is verified by the `next.config` header test in
+       * `tests/admin.spec.ts` — a silent mismatch here would either drop the
+       * CSP from the public site or double it on the portal, and both are
+       * invisible until something breaks.
+       */
+      {
+        source: '/((?!admin$|admin/).*)',
+        headers: [{ key: 'Content-Security-Policy', value: cspDirectives }],
+      },
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy', value: cspDirectives },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },

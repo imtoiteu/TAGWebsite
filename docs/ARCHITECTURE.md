@@ -246,11 +246,73 @@ exposed directly. Deploy behind a proxy that **overwrites** that header.
 
 ### Storage
 
-`LeadSink` is an interface with two implementations: `file` (JSON Lines,
-default in dev) and `console` (structured log, default in production). Production
-defaults to `console` on purpose — writing to disk on an ephemeral filesystem
-loses data silently, which is worse than an obvious log line. Adding email or a
-CRM means implementing `LeadSink` and registering it in `getSink()`.
+`LeadSink` is an interface with three implementations. `postgres` writes into the
+table the admin portal reads and is chosen **automatically whenever
+`DATABASE_URL` is set**, so a correctly provisioned deployment cannot silently
+run on a weaker sink. `file` (JSON Lines) and `console` (structured log) remain
+as development and degraded-operation fallbacks.
+
+**When the sink throws, the full payload is logged under `[lead][unsaved]` and
+the error is rethrown**, so the route returns 500. Losing an enquiry is the worst
+outcome this system has — everything on the public site exists to produce them —
+so the visitor gets an honest failure they can retry, and the record survives in
+the runtime logs either way. Returning 200 and swallowing the error would be
+worse in both directions: the person believes they have been heard, and nobody
+has a record of them.
+
+Adding email or a CRM means implementing `LeadSink` and registering it in
+`getSink()`.
+
+---
+
+## The admin portal
+
+`/admin` is a **second application in the same repository**, with its own root
+layout. Full detail in [ADMIN.md](ADMIN.md); the architectural points are:
+
+**Two root layouts, no shared root.** There is no `app/layout.tsx` — the public
+site's root is `app/[locale]/layout.tsx` and the portal's is
+`app/admin/layout.tsx`. They render entirely separate documents, so the public
+site keeps its static build, its strict CSP and its zero third-party scripts
+while the portal is free to be dynamic and JavaScript-heavy. Neither can inherit
+the other's chrome by accident.
+
+**Identity is outsourced; authority is not.** Clerk answers *who are you*;
+`admin_users` answers *what may you do*. A Clerk account with no row in that
+table can reach nothing, which is what makes it safe for the Clerk instance to
+allow sign-up.
+
+**Permissions are code, not data** (`lib/admin/permissions.ts`). A permission
+change is a security change and should arrive as a reviewable, unit-tested diff.
+
+**Every page and every server action checks for itself.** A server action is a
+directly invocable POST endpoint that does **not** run its route's layout, and
+neither does a route handler like the CSV export. A guard placed only in
+`layout.tsx` protects rendering and nothing else.
+
+**Mutations write their audit row in the same transaction as the change**, so an
+unlogged privileged action is not reachable. Actor name and email are copied onto
+audit rows rather than joined, so the trail still reads correctly after the
+person's account is deleted.
+
+**One CSP per response.** Clerk's middleware emits its own policy for `/admin`,
+and `next.config.ts` excludes `/admin` from the public one. A response carrying
+two `Content-Security-Policy` headers is enforced as the intersection of both.
+
+### Database
+
+Postgres (Neon in production), accessed with Drizzle over the `pg` driver.
+
+The HTTP driver Neon markets for serverless was **not** used, for two reasons:
+it cannot do interactive transactions, and status-change-plus-audit has to be
+atomic; and it only speaks to Neon, which would make the data layer untestable
+against a local Postgres in development and CI. Vercel's Fluid Compute reuses
+instances, so a small connection pool is held efficiently.
+
+`getDb()` is lazy, because Next evaluates module top-level code during
+`next build` and an eager pool would fail every build where `DATABASE_URL` is not
+yet set. It is a plain function, **not a `Proxy`** — proxying a database handle
+breaks libraries that introspect it, and fails as a hang rather than an error.
 
 ---
 

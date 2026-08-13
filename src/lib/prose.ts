@@ -1,3 +1,5 @@
+import { foldAscii } from '@/lib/text'
+
 /**
  * The article body mini-format.
  *
@@ -59,19 +61,12 @@ export function proseHeadings(paragraphs: readonly string[]): { id: string; text
 /**
  * A URL-safe id for a heading.
  *
- * Vietnamese is decomposed and stripped of combining marks so `Một lớp có bao
- * nhiêu học viên?` becomes `mot-lop-co-bao-nhieu-hoc-vien`. `đ` has no combining
- * form and is mapped explicitly — without that line, every id containing it
- * would silently lose the letter.
+ * Vietnamese is folded to ASCII so `Một lớp có bao nhiêu học viên?` becomes
+ * `mot-lop-co-bao-nhieu-hoc-vien`. The folding itself lives in `lib/text.ts`
+ * because enquiry search must fold identically — see the note there.
  */
 export function headingId(text: string): string {
-  const ascii = text
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/đ/g, 'd')
-    .replace(/Đ/g, 'D')
-
-  const slug = ascii
+  const slug = foldAscii(text)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')

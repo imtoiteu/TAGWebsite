@@ -22,8 +22,11 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: '*',
         allow: '/',
-        // The enquiry endpoint has nothing to index and should not be crawled.
-        disallow: ['/api/'],
+        // Neither has anything to index. `/admin` also carries `noindex` in its
+        // own metadata, because robots.txt is a request that a crawler arriving
+        // from a pasted link never sees, whereas the meta directive travels with
+        // the page.
+        disallow: ['/api/', '/admin'],
       },
     ],
     sitemap: `${siteUrl}/sitemap.xml`,

@@ -11,18 +11,33 @@ Work through [`PLACEHOLDERS.md`](PLACEHOLDERS.md) first. In particular:
 NEXT_PUBLIC_SITE_URL=https://your-real-domain     # no trailing slash
 NEXT_PUBLIC_ALLOW_INDEXING=true                   # PRODUCTION HOST ONLY
 LEAD_HASH_SECRET=$(openssl rand -hex 32)
-LEAD_SINK=console                                 # see "Where enquiries go"
+
+# Admin portal + enquiry storage. See docs/ADMIN.md.
+DATABASE_URL=                                     # Neon POOLED connection string
+CLERK_SECRET_KEY=
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+ADMIN_BOOTSTRAP_EMAIL=you@your-domain             # claims the first owner, once
 ```
 
 > `NEXT_PUBLIC_ALLOW_INDEXING` must be `true` **only** on the production host.
 > Anywhere else `robots.txt` serves `Disallow: /`, which is what keeps a staging
 > copy from competing with the real site in search results.
 
+> `NEXT_PUBLIC_*` variables are inlined at **build** time. Setting
+> `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` after a build has already run does nothing
+> until you rebuild — the portal will report a missing key at runtime.
+
+Apply the schema before the first real traffic:
+
+```bash
+npm run db:migrate
+```
+
 Verify locally first:
 
 ```bash
 npm run build && npm start        # http://localhost:3000
-npm test                          # 62 tests, desktop + mobile
+npm test                          # unit + Playwright, desktop + mobile
 ```
 
 ---
@@ -135,22 +150,29 @@ a rebuild, not just a restart.
 
 This is the one thing that will silently under-deliver if you skip it.
 
-| `LEAD_SINK` | Behaviour                                                        |
-| ----------- | ---------------------------------------------------------------- |
-| `file`      | Appends JSON Lines to `LEAD_STORE_PATH`. Default in development.  |
-| `console`   | One structured log line per enquiry. **Default in production.**   |
+| `LEAD_SINK` | Behaviour                                                                     |
+| ----------- | ----------------------------------------------------------------------------- |
+| `postgres`  | The `enquiries` table, which the admin portal reads. **Automatic whenever `DATABASE_URL` is set.** |
+| `file`      | Appends JSON Lines to `LEAD_STORE_PATH`. Development fallback.                 |
+| `console`   | One structured log line per enquiry. Last-resort fallback.                     |
 
-`console` is the production default deliberately: writing to disk on an
-ephemeral filesystem loses enquiries silently, which is worse than an obvious
-log line. But it means **enquiries only reach your logs** until you do one of:
+**Leave `LEAD_SINK` unset.** With `DATABASE_URL` present the postgres sink is
+chosen automatically, so a correctly provisioned deployment cannot accidentally
+run on a weaker one. Set it only to deliberately override that.
 
-- **Vercel / container:** ship logs somewhere durable and alert on `[lead]`.
-- **VPS:** set `LEAD_SINK=file` with `LEAD_STORE_PATH` on a backed-up volume.
-- **Anywhere:** implement `LeadSink` in `src/lib/leads/store.ts` — email, a
-  Google Sheet, or a CRM — and register it in `getSink()`. Nothing else changes.
+Provision the database first — see [ADMIN.md](ADMIN.md) § Local setup — and run
+`npm run db:migrate` against it before the first real traffic.
 
-Whichever you choose, **submit a real enquiry after deploying and confirm it
-arrives.**
+**If the sink throws**, the full payload is logged under `[lead][unsaved]` and
+the request returns 500, so the visitor knows to retry and the enquiry is still
+recoverable from the runtime logs. Alert on that marker; a burst of it means
+enquiries are being lost at the moment of submission.
+
+Adding email, Zalo or a CRM means implementing `LeadSink` in
+`src/lib/leads/store.ts` and registering it in `getSink()`. Nothing else changes.
+
+**After deploying, submit a real enquiry and confirm it appears in
+`/admin/enquiries`** — not merely that the form said thank you.
 
 ---
 
@@ -174,7 +196,19 @@ that only that file changes.
 - [ ] `https://your-domain/sitemap.xml` — resolves, URLs use the real origin
 - [ ] `https://your-domain/opengraph-image` — returns a PNG, 200 not 308
 - [ ] `/vi/programs` 308-redirects to `/programs`
-- [ ] Submit a real enquiry; confirm it arrives where you expect
+- [ ] Submit a real enquiry; confirm it appears in `/admin/enquiries`
 - [ ] Check a share preview on Facebook and Zalo
 - [ ] Submit the sitemap to Google Search Console
 - [ ] Confirm HTTPS works everywhere before relying on the HSTS preload
+
+Admin portal:
+
+- [ ] `/admin` redirects to `/admin/sign-in` when signed out
+- [ ] Sign in with `ADMIN_BOOTSTRAP_EMAIL`; confirm you land on the dashboard as
+      **Chủ tài khoản**
+- [ ] Invite the staff who will answer enquiries, and check they can sign in
+- [ ] `curl -sI https://your-domain/admin | grep -ci content-security-policy`
+      returns **1**, not 2 — two policies are enforced as their intersection and
+      would break sign-in
+- [ ] `https://your-domain/robots.txt` disallows `/admin`
+- [ ] `/admin/enquiries/export` while signed out does **not** return a CSV

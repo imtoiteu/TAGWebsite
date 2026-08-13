@@ -50,8 +50,14 @@ npm run dev                    # http://localhost:3000
 | `npm start`            | Serve the production build                          |
 | `npm run typecheck`    | `tsc --noEmit`                                      |
 | `npm run lint`         | ESLint                                              |
-| `npm test`             | Playwright: journeys + accessibility, desktop+mobile |
+| `npm test`             | Unit tests, then Playwright                          |
+| `npm run test:unit`    | Vitest: permissions, search folding, query parsing, CSV, repository |
+| `npm run test:e2e`     | Playwright: journeys + accessibility, desktop+mobile |
 | `npm run test:ui`      | Playwright interactive runner                        |
+| `npm run db:generate`  | Author a migration from a schema change              |
+| `npm run db:migrate`   | Apply pending migrations                             |
+| `npm run db:studio`    | Browse the database                                  |
+| `npx tsx scripts/seed-demo-enquiries.ts` | Demo enquiries for local development (refuses hosted databases) |
 | `npm run content:report` | Lists all unverified/demo content (see docs/DEMO-DATA.md) |
 | `npm run contrast:report` | Checks every palette pairing against WCAG AA      |
 | `npm run brand:build`  | Regenerates logo and favicon assets (`--check` to verify) |
@@ -71,6 +77,9 @@ src/
       about/ areas/ areas/[slug]/ programs/[slug]/ courses/[slug]/
       teachers/ resources/ resources/[slug]/ faq/
       contact/ consultation/ privacy/ terms/
+    admin/               The portal. A SECOND root layout — see docs/ADMIN.md.
+      (portal)/          Everything behind the sign-in gate
+      sign-in/ no-access/ suspended/ forbidden/
     api/leads/           Consultation enquiry endpoint
     opengraph-image.tsx  Social card (one locale-independent asset)
     sitemap.ts robots.ts global-not-found.tsx
@@ -78,15 +87,20 @@ src/
     ui/                  Button, Field, Section, Container, Badge, Accordion
     content/             CourseCard, ProgramCard, ArticleCard, TeacherCard, Prose
     layout/              Header, Footer, Logo, LanguageSwitcher
+    admin/               Portal shell, tables, filters and action forms
   content/               ← the editable content lives here
+  db/                    Drizzle schema, lazy client, SQL migrations
   lib/
     content/             schema · repository (the data-source seam) · queries
     status.ts            the four-state offering status system
     i18n/                Locale config and UI dictionaries
     leads/               Enquiry schema, rate limiting, storage
+    admin/               Permissions matrix, session, guards, audit
+    enquiries/           Enquiry queries, mutations, search, CSV export
+    text.ts              Vietnamese folding, shared by search and anchors
     seo.ts               Metadata + JSON-LD builders
     site-config.ts       ← all company facts, in one file
-  proxy.ts               Locale routing
+  proxy.ts               Locale routing, and Clerk for /admin
 docs/                    Architecture, content, deployment, placeholders
 tests/                   Playwright specs
 ```
@@ -96,6 +110,7 @@ Further reading:
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — why the structure is the way it is
 - [`docs/CONTENT.md`](docs/CONTENT.md) — how to add a course, article or program
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Vercel, Node VPS and Docker
+- [`docs/ADMIN.md`](docs/ADMIN.md) — the admin portal: setup, roles, migrations
 - [`docs/DESIGN.md`](docs/DESIGN.md) — the design system and its constraints
 - [`docs/BRAND.md`](docs/BRAND.md) — **the logo is provisional**; how to replace it
 - [`docs/DEMO-DATA.md`](docs/DEMO-DATA.md) — **what sample data must be replaced**
@@ -112,14 +127,22 @@ Further reading:
 | **TypeScript, strict**        | Plus `noUncheckedIndexedAccess`. Content is typed end to end.                                                                        |
 | **Tailwind CSS v4**           | Design tokens declared in CSS (`src/app/globals.css`), no JS config file.                                                             |
 | **Zod**                       | One schema validates content at build time and enquiries at runtime.                                                                 |
-| **File-based content**        | No database, no CMS, no admin auth surface. See below.                                                                               |
-| **Playwright + axe-core**     | Journey and accessibility coverage on desktop and mobile.                                                                             |
+| **File-based content**        | Public content is still TypeScript files, not a CMS. See below.                                                                      |
+| **Postgres (Neon) + Drizzle** | Enquiries are real records with state, notes and an audit trail — that needs a database. Only the portal and the enquiry endpoint touch it. |
+| **Clerk**                     | Identity for the admin portal only. Loaded exclusively under `/admin`; the public site ships none of it.                              |
+| **Vitest + Playwright + axe-core** | Unit coverage for the permission matrix and data layer; journey and accessibility coverage on desktop and mobile.                |
 
-**No CMS and no database in v1.** Content changes rarely and every editor is
-technical enough to open a file; a CMS would add a server, a database, an auth
-surface, backups and an upgrade treadmill for no current benefit. The content
-layer is deliberately shaped so that adding one later is contained — see
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+**A database, but still no CMS.** Enquiries genuinely need one — they have
+mutable state, internal notes and an audit trail, and Vercel runtime logs are
+not a record system. Public *content* still lives in TypeScript files: it
+changes rarely and every editor is technical enough to open one. The content
+layer is shaped so a CMS can be added later without any page changing shape —
+see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+
+**The admin portal** is at `/admin`, with role-based access control and an audit
+trail. It is a second root layout, so the public site keeps its static build,
+its strict CSP and its zero third-party scripts. See
+[`docs/ADMIN.md`](docs/ADMIN.md).
 
 ---
 
