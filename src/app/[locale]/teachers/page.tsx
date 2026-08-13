@@ -133,7 +133,7 @@ export default async function TeachersPage({ params }: { params: Promise<{ local
                       />
                       <span
                         aria-hidden="true"
-                        className="absolute inset-0 flex items-center justify-center font-serif text-3xl font-semibold text-ink-950/85"
+                        className="absolute inset-0 flex items-center justify-center font-display text-3xl font-extrabold text-ink-950/85"
                       >
                         {initials(teacher.name)}
                       </span>
@@ -173,7 +173,7 @@ export default async function TeachersPage({ params }: { params: Promise<{ local
                         className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden border border-border"
                       >
                         <Motif seed={teacher.id} className="absolute inset-0 size-full" />
-                        <span className="relative font-serif text-xl font-semibold text-ink-950/85">
+                        <span className="relative font-display text-xl font-extrabold text-ink-950/85">
                           {initials(teacher.name)}
                         </span>
                       </span>

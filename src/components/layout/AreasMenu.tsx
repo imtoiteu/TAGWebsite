@@ -73,11 +73,11 @@ export function AreasMenu({
                 {area.status}
               </p>
 
-              <h3 className="mt-3 font-serif text-h3 font-medium leading-tight">
+              <h3 className="mt-3 text-h3 leading-tight">
                 <Link
                   href={area.href}
                   onClick={onNavigate}
-                  className="rounded-sm text-ink-950 transition-colors hover:text-magenta-800"
+                  className="rounded-lg text-ink-950 transition-colors hover:text-magenta-800"
                 >
                   {area.label}
                 </Link>
@@ -94,7 +94,7 @@ export function AreasMenu({
                       <Link
                         href={program.href}
                         onClick={onNavigate}
-                        className="-mx-2 flex min-h-9 items-center rounded-sm px-2 text-sm text-ink-700 transition-colors hover:bg-lilac-100 hover:text-magenta-800"
+                        className="-mx-2 flex min-h-9 items-center rounded-lg px-2 text-sm text-ink-700 transition-colors hover:bg-lilac-100 hover:text-magenta-800"
                       >
                         {program.label}
                       </Link>
@@ -107,7 +107,7 @@ export function AreasMenu({
                 <Link
                   href={area.href}
                   onClick={onNavigate}
-                  className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
                 >
                   {dict.areas.exploreArea}
                   <ArrowRightIcon className="size-4" />
@@ -124,7 +124,7 @@ export function AreasMenu({
           <Link
             href={routes.areas(locale)}
             onClick={onNavigate}
-            className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-ink-900 underline-offset-4 transition-colors hover:text-magenta-800 hover:underline"
+            className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-ink-900 underline-offset-4 transition-colors hover:text-magenta-800 hover:underline"
           >
             {dict.areas.viewAll}
             <ArrowRightIcon className="size-4" />

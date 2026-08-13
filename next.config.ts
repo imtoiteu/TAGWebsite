@@ -23,7 +23,20 @@ const cspDirectives = [
   "form-action 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  'upgrade-insecure-requests',
+  /**
+   * `upgrade-insecure-requests` is correct everywhere the site is served over
+   * TLS, which is everywhere real. It is fatal for a plain-HTTP demo on a bare
+   * IP: the browser rewrites every /_next/static/* request to https://<host>,
+   * nothing is listening for TLS there, and the page renders with no CSS, no
+   * JS and no fonts. `localhost` is exempt — browsers treat it as a
+   * potentially trustworthy origin — which is why this is invisible until the
+   * site is opened from another machine.
+   *
+   * `DEMO_INSECURE=1` drops the directive so this experiment can be reviewed
+   * over http://<ip>:<port>. It is opt-in and off by default, so production
+   * and every normal build are unaffected. Do not set it on a real deployment.
+   */
+  ...(process.env.DEMO_INSECURE === '1' ? [] : ['upgrade-insecure-requests']),
 ].join('; ')
 
 const nextConfig: NextConfig = {
@@ -50,10 +63,27 @@ const nextConfig: NextConfig = {
 
   async headers() {
     return [
+      /**
+       * The strict policy, for the public site only.
+       *
+       * `/admin` is excluded because Clerk's middleware emits its own CSP for
+       * those routes, listing the origins its JavaScript needs. A response
+       * carrying two `Content-Security-Policy` headers is evaluated against the
+       * INTERSECTION of both, so leaving this rule matching `/admin` would
+       * block Clerk no matter what Clerk added. See `src/proxy.ts`.
+       *
+       * The negative lookahead is verified by the `next.config` header test in
+       * `tests/admin.spec.ts` — a silent mismatch here would either drop the
+       * CSP from the public site or double it on the portal, and both are
+       * invisible until something breaks.
+       */
+      {
+        source: '/((?!admin$|admin/).*)',
+        headers: [{ key: 'Content-Security-Policy', value: cspDirectives }],
+      },
       {
         source: '/:path*',
         headers: [
-          { key: 'Content-Security-Policy', value: cspDirectives },
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },

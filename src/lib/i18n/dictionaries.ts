@@ -122,7 +122,10 @@ const vi = {
     // Company-level, not offering-level: the headline must not name a language.
     // Kept short so it wraps cleanly — Vietnamese compounds break badly at
     // display sizes if the line is long.
-    heroTitle: 'Làm giáo dục một cách nghiêm túc',
+    // Split for the highlighter mark in the hero. The marked phrase is the one
+    // carrying the claim — "nghiêm túc" — not the verb that precedes it.
+    heroTitle: 'Làm giáo dục một cách',
+    heroTitleMark: 'nghiêm túc',
     heroLede:
       'THÁI ANH GIANG TAG là công ty dịch vụ và phát triển giáo dục, hoạt động trong ba lĩnh vực: giáo dục ngôn ngữ, tư vấn du học và phát triển giáo dục. Chúng tôi mở từng lĩnh vực một, và chỉ mở khi đã đủ năng lực chịu trách nhiệm.',
     heroNote: 'Hiện đang tuyển sinh: chương trình Tiếng Anh. Kiểm tra trình độ miễn phí.',
@@ -467,7 +470,10 @@ const en: Dictionary = {
 
   home: {
     heroEyebrow: 'Educational Development and Services Company',
-    heroTitle: 'Serious about education',
+    // The mark falls on a different word than in Vietnamese — English puts the
+    // load-bearing noun last, Vietnamese puts the qualifier last.
+    heroTitle: 'Serious about',
+    heroTitleMark: 'education',
     heroLede:
       'THAI ANH GIANG TAG is an educational development and services company working across three fields: language education, study abroad advisory, and educational development. We open them one at a time, and only when we can stand behind the result.',
     heroNote: 'Currently enrolling: the English program. Free placement assessment.',

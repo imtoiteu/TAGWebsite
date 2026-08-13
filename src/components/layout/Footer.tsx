@@ -58,7 +58,7 @@ export function Footer({ locale }: { locale: Locale }) {
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="rounded-sm text-sm text-lilac-300 underline-offset-4 hover:text-white hover:underline"
+                      className="rounded-lg text-sm text-lilac-300 underline-offset-4 hover:text-white hover:underline"
                     >
                       {name}
                     </a>
@@ -77,7 +77,7 @@ export function Footer({ locale }: { locale: Locale }) {
                 <li key={link.href}>
                   <Link
                     href={link.href}
-                    className="rounded-sm text-sm text-lilac-200 underline-offset-4 hover:text-white hover:underline"
+                    className="rounded-lg text-sm text-lilac-200 underline-offset-4 hover:text-white hover:underline"
                   >
                     {link.label}
                   </Link>
@@ -95,7 +95,7 @@ export function Footer({ locale }: { locale: Locale }) {
                 <li key={course.id}>
                   <Link
                     href={routes.course(locale, course.slug[locale])}
-                    className="rounded-sm text-sm text-lilac-200 underline-offset-4 hover:text-white hover:underline"
+                    className="rounded-lg text-sm text-lilac-200 underline-offset-4 hover:text-white hover:underline"
                   >
                     {course.title[locale]}
                   </Link>
@@ -113,7 +113,7 @@ export function Footer({ locale }: { locale: Locale }) {
                 <PhoneIcon className="mt-0.5 size-4 shrink-0 text-lilac-400" />
                 <a
                   href={`tel:${f(company.phoneHref)}`}
-                  className="rounded-sm underline-offset-4 hover:text-white hover:underline"
+                  className="rounded-lg underline-offset-4 hover:text-white hover:underline"
                 >
                   {f(company.phone)}
                 </a>
@@ -122,7 +122,7 @@ export function Footer({ locale }: { locale: Locale }) {
                 <MailIcon className="mt-0.5 size-4 shrink-0 text-lilac-400" />
                 <a
                   href={`mailto:${f(company.email)}`}
-                  className="rounded-sm break-all underline-offset-4 hover:text-white hover:underline"
+                  className="rounded-lg break-all underline-offset-4 hover:text-white hover:underline"
                 >
                   {f(company.email)}
                 </a>
@@ -159,7 +159,7 @@ export function Footer({ locale }: { locale: Locale }) {
               <li>
                 <Link
                   href={routes.privacy(locale)}
-                  className="rounded-sm text-xs text-lilac-300 underline-offset-4 hover:text-white hover:underline"
+                  className="rounded-lg text-xs text-lilac-300 underline-offset-4 hover:text-white hover:underline"
                 >
                   {dict.footer.privacy}
                 </Link>
@@ -167,7 +167,7 @@ export function Footer({ locale }: { locale: Locale }) {
               <li>
                 <Link
                   href={routes.terms(locale)}
-                  className="rounded-sm text-xs text-lilac-300 underline-offset-4 hover:text-white hover:underline"
+                  className="rounded-lg text-xs text-lilac-300 underline-offset-4 hover:text-white hover:underline"
                 >
                   {dict.footer.terms}
                 </Link>

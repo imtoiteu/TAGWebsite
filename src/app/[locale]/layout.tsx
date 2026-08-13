@@ -32,11 +32,18 @@ const newsreader = Newsreader({
   style: ['normal', 'italic'],
 })
 
+/**
+ * 800 is added for this experiment: headings moved from the serif to this
+ * face at extrabold, which is where most of the new energy comes from. It is
+ * one extra weight over the wire (~14 kB for the Vietnamese + Latin subsets)
+ * and it replaces the three Newsreader weights on every page that has no
+ * article prose, so the typical page is lighter, not heavier.
+ */
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
   display: 'swap',
   variable: '--font-be-vietnam',
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '500', '600', '700', '800'],
 })
 
 export function generateStaticParams() {
@@ -56,7 +63,7 @@ const MENU_PROGRAM_LIMIT = 3
  * Satori and cannot read CSS variables. Both must track `--color-canvas`.
  */
 export const viewport: Viewport = {
-  themeColor: '#f4f0f8',
+  themeColor: '#fffbf5',
   colorScheme: 'light',
 }
 
@@ -138,7 +145,7 @@ export default async function LocaleLayout({
       suppressHydrationWarning
     >
       <body className="flex min-h-dvh flex-col antialiased">
-        <a href="#main" className="skip-link rounded-sm bg-primary px-4 py-2 text-sm font-semibold text-white">
+        <a href="#main" className="skip-link rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white">
           {dict.common.skipToContent}
         </a>
         <PlaceholderNotice />

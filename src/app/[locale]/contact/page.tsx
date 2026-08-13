@@ -80,7 +80,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       content: (
         <a
           href={`tel:${f(company.phoneHref)}`}
-          className="rounded-sm text-magenta-700 underline-offset-4 hover:underline"
+          className="rounded-lg text-magenta-700 underline-offset-4 hover:underline"
         >
           {f(company.phone)}
         </a>
@@ -92,7 +92,7 @@ export default async function ContactPage({ params }: { params: Promise<{ locale
       content: (
         <a
           href={`mailto:${f(company.email)}`}
-          className="rounded-sm break-all text-magenta-700 underline-offset-4 hover:underline"
+          className="rounded-lg break-all text-magenta-700 underline-offset-4 hover:underline"
         >
           {f(company.email)}
         </a>

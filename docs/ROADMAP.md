@@ -9,10 +9,18 @@ Nothing here is required for the current release.
 
 **Replace placeholder data.** [`PLACEHOLDERS.md`](PLACEHOLDERS.md).
 
-**Make enquiries reach a person.** The production default writes one log line
-per enquiry. Wire a real `LeadSink` — email or a shared sheet is enough — and
-confirm end to end. This is the single highest-value item: everything else on
-the site exists to produce these.
+**Provision the database and the first owner account.** Enquiries now persist to
+Postgres and are worked in the admin portal — see [ADMIN.md](ADMIN.md). Before
+launch: run the Neon and Clerk integrations, set `ADMIN_BOOTSTRAP_EMAIL`, sign in
+once to claim ownership, and invite the staff who will actually answer enquiries.
+Then submit a test enquiry and confirm it appears in `/admin/enquiries`. This is
+the single highest-value item: everything else on the site exists to produce
+these.
+
+**Consider notifying someone.** The portal is a pull mechanism — it tells you
+about a new enquiry only when somebody opens it. If enquiries are answered by
+phone within the hour, add an email or Zalo notification on submit. Implement it
+as a second `LeadSink` alongside the postgres one rather than inside the route.
 
 **Analytics, privately.** The site currently sets no cookies and loads no
 third-party scripts, which is why the privacy policy is short and honest.
@@ -29,19 +37,25 @@ of the site is built on.
 
 ## Near term
 
-### A CMS, if and when editing becomes a bottleneck
+### Content management in the admin portal
 
 Do this when a non-technical person needs to publish without a developer — not
 before.
 
-The content layer is already shaped for it: schemas are flat, relations are by
-id, and no React appears in the data. Migration means rewriting the internals of
-`src/lib/content/source.ts` and making its query functions `async`. **No page
-component changes shape.**
+Most of what a CMS would have cost is now already paid for: there is a database,
+an authenticated portal, a role model with `content:read`/`content:write`/
+`content:publish` already defined and assigned, and an audit trail. Adding
+management for programs, courses, teachers and articles is a repository module,
+a nav entry and some screens — see [ADMIN.md](ADMIN.md) § Extending it.
 
-Payload CMS is the natural fit (TypeScript, self-hosted, Postgres). Budget for
-what it actually brings: a database, an auth surface, backups, and an upgrade
-treadmill.
+The content layer is already shaped for it: schemas are flat, relations are by
+id, and no React appears in the data. Migration means implementing
+`ContentRepository` against Postgres and making the `source.ts` query functions
+`async`. **No page component changes shape.**
+
+Prefer this to bolting on Payload or another CMS. A second system would bring its
+own auth surface, its own admin UI to theme, and an upgrade treadmill, to
+duplicate infrastructure this repository now has.
 
 ### Article search and category filtering
 
@@ -105,10 +119,12 @@ The natural first step is *not* a full LMS. It is a place for an existing
 student to see their timetable, their progress reports and their marked work —
 things TAG already produces on paper.
 
-That needs real auth. When you get there, use a maintained provider rather than
-rolling it yourself, keep the marketing site statically rendered, and put the
-authenticated area behind its own route group so the public site's performance
-and caching are unaffected.
+That needs real auth — and the pattern to copy already exists. `/admin` is a
+separate root layout with Clerk scoped to it, so the marketing site stays
+statically rendered and ships none of the authentication bundle. A student area
+should be a third root layout on the same principle, with its own Clerk instance
+or its own user type; do **not** put students into `admin_users`, whose roles all
+grant access to other people's enquiries.
 
 ### Online learning
 

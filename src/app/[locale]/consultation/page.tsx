@@ -91,7 +91,7 @@ export default async function ConsultationPage({
               </p>
               <a
                 href={`tel:${f(company.phoneHref)}`}
-                className="mt-2 inline-flex items-center gap-2.5 rounded-sm font-serif text-h3 font-medium text-magenta-700 underline-offset-4 hover:underline"
+                className="mt-2 inline-flex items-center gap-2.5 rounded-lg text-h3 text-magenta-700 underline-offset-4 hover:underline"
               >
                 <PhoneIcon className="size-5" />
                 {f(company.phone)}

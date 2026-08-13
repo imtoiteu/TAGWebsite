@@ -86,17 +86,24 @@ export function Header({ locale, areaNav }: { locale: Locale; areaNav: AreaNavIt
   const isActive = (match: string) => path === match || path.startsWith(`${match}/`)
   const areasActive = isActive('/areas') || path.startsWith('/programs') || path.startsWith('/courses')
 
+  /**
+   * The active state moves from a 2px underline to a filled pill.
+   *
+   * The underline was precise and easy to miss at a glance; a pill is the
+   * clearest "you are here" signal in a horizontal bar, and it also gives the
+   * header something to do on hover other than darken its text.
+   */
   const navLink = (active: boolean) =>
     cn(
-      'relative flex items-center gap-1.5 rounded-sm px-3 py-2 text-[0.9375rem] font-medium transition-colors',
-      active ? 'text-magenta-800' : 'text-ink-600 hover:text-ink-950',
+      'relative flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[0.9375rem] font-semibold transition-colors',
+      active ? 'bg-magenta-100 text-magenta-800' : 'text-ink-600 hover:bg-lilac-100 hover:text-ink-950',
     )
 
   return (
-    <header className="sticky top-0 z-50 border-b border-border/80 bg-surface/90 backdrop-blur-sm">
+    <header className="sticky top-0 z-50 border-b border-border/80 bg-canvas/85 backdrop-blur-md">
       <Container>
         <div className="flex h-16 items-center justify-between gap-6 lg:h-20">
-          <Link href={routes.home(locale)} className="rounded-sm" aria-label={dict.common.home}>
+          <Link href={routes.home(locale)} className="rounded-lg" aria-label={dict.common.home}>
             <BrandLockup />
           </Link>
 
@@ -121,9 +128,6 @@ export function Header({ locale, areaNav }: { locale: Locale; areaNav: AreaNavIt
                       areasOpen && '-mt-0.5 -rotate-[135deg]',
                     )}
                   />
-                  {areasActive ? (
-                    <span aria-hidden="true" className="absolute inset-x-3 -bottom-px h-[2px] bg-magenta-600" />
-                  ) : null}
                 </button>
               </li>
 
@@ -135,9 +139,6 @@ export function Header({ locale, areaNav }: { locale: Locale; areaNav: AreaNavIt
                     className={navLink(isActive(link.match))}
                   >
                     {link.label}
-                    {isActive(link.match) ? (
-                      <span aria-hidden="true" className="absolute inset-x-3 -bottom-px h-[2px] bg-magenta-600" />
-                    ) : null}
                   </Link>
                 </li>
               ))}
@@ -157,7 +158,7 @@ export function Header({ locale, areaNav }: { locale: Locale; areaNav: AreaNavIt
             onClick={() => setMenuOpen((open) => !open)}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
-            className="-mr-2 inline-flex size-11 items-center justify-center rounded-sm text-ink-800 lg:hidden"
+            className="-mr-2 inline-flex size-11 items-center justify-center rounded-lg text-ink-800 lg:hidden"
           >
             <span className="sr-only">{menuOpen ? dict.common.closeMenu : dict.common.openMenu}</span>
             {menuOpen ? <CloseIcon className="size-6" /> : <MenuIcon className="size-6" />}

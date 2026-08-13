@@ -42,7 +42,7 @@ export function ArticleCard({
         tabIndex={-1}
         aria-hidden="true"
         className={cn(
-          'block overflow-hidden border border-border shadow-raise transition-shadow duration-300 group-hover:shadow-lift',
+          'block overflow-hidden rounded-[var(--radius-card)] border border-border shadow-raise transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-lift',
           feature ? 'aspect-[16/10] sm:w-[46%] sm:shrink-0' : 'aspect-[16/9]',
         )}
       >
@@ -75,7 +75,7 @@ export function ArticleCard({
         >
           <Link
             href={routes.article(locale, article.slug[locale])}
-            className="rounded-sm decoration-magenta-400 decoration-2 underline-offset-4 group-hover:underline"
+            className="rounded-lg decoration-magenta-400 decoration-2 underline-offset-4 group-hover:underline"
           >
             <span className="absolute inset-0" aria-hidden="true" />
             {article.title[locale]}
