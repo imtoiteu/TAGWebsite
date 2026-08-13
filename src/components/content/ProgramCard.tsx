@@ -35,22 +35,30 @@ export function ProgramCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col border p-6 sm:p-7',
+        'group relative flex flex-col rounded-[var(--radius-panel)] border p-6 sm:p-7',
         'transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-out-soft)]',
-        'hover:-translate-y-1',
+        'hover:-translate-y-1.5',
         isActive
           ? 'border-border bg-surface shadow-raise hover:border-magenta-400 hover:shadow-lift'
-          : 'border-dashed border-border bg-lilac-200/45 hover:border-lilac-500',
+          : 'border-dashed border-border bg-lilac-100/70 hover:border-lilac-500',
         className,
       )}
     >
       <div className="flex items-start justify-between gap-4">
-        <Icon className={cn('size-7', isActive ? 'text-magenta-600' : 'text-ink-400')} />
+        <span
+          className={cn(
+            'flex size-12 shrink-0 items-center justify-center rounded-2xl',
+            'transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:scale-105',
+            isActive ? 'bg-magenta-100' : 'bg-ink-100',
+          )}
+        >
+          <Icon className={cn('size-6', isActive ? 'text-magenta-700' : 'text-ink-500')} />
+        </span>
         <StatusBadge status={program.status} locale={locale} />
       </div>
 
-      <h3 className={cn('mt-5 text-h3 font-medium', !isActive && 'text-ink-700')}>
-        <Link href={routes.program(locale, program.slug[locale])} className="rounded-sm">
+      <h3 className={cn('mt-5 text-h3', !isActive && 'text-ink-700')}>
+        <Link href={routes.program(locale, program.slug[locale])} className="rounded-lg">
           <span className="absolute inset-0" aria-hidden="true" />
           {program.name[locale]}
         </Link>

@@ -146,6 +146,44 @@ const pairs: Pair[] = [
   { fg: 'danger-700', bg: 'surface', min: 4.5, use: 'field error message' },
   { fg: 'danger-700', bg: 'danger-50', min: 4.5, use: 'form error panel' },
   { fg: 'danger-500', bg: 'surface', min: 3, use: 'invalid field border' },
+
+  /* ── Experiment: the second accent ───────────────────────────────────────
+     Gold is a *field* colour, never small text. `ink-950 on action` is the
+     action button and the numbered step tile; it is the pairing that decides
+     whether gold can be used at all, because white on gold-400 measures 1.9:1
+     and would have to be rejected. `gold-700 on canvas` is the only gold that
+     is allowed to be text — the hero's tick icon and the "explore" affordance. */
+  { fg: 'ink-950', bg: 'action', min: 4.5, use: 'ACTION BUTTON label on gold' },
+  { fg: 'ink-950', bg: 'action-hover', min: 4.5, use: 'action button label, hover' },
+  { fg: 'ink-950', bg: 'gold-200', min: 4.5, use: 'numbered step tile, highlighter mark' },
+  { fg: 'gold-700', bg: 'canvas', min: 4.5, use: 'gold as text on the page' },
+  { fg: 'gold-700', bg: 'surface', min: 4.5, use: 'gold as text on a card' },
+  { fg: 'gold-800', bg: 'gold-100', min: 4.5, use: 'gold eyebrow pill' },
+  { fg: 'gold-200', bg: 'lilac-950', min: 4.5, use: 'eyebrow pill on a dark section' },
+  { fg: 'gold-400', bg: 'lilac-950', min: 3, use: 'accent rule on a dark section' },
+
+  /* ── Experiment: per-area hues ───────────────────────────────────────────
+     Each area's text step against every ground it can land on, and its pill.
+     The 700 steps are used because 500/600 fail on cream — that constraint is
+     why `area-theme.ts` only ever exposes 700 for text and 100 for fills. */
+  { fg: 'teal-700', bg: 'surface', min: 4.5, use: 'Study Abroad link on a card' },
+  { fg: 'teal-700', bg: 'canvas', min: 4.5, use: 'Study Abroad link on the page' },
+  { fg: 'teal-800', bg: 'teal-100', min: 4.5, use: 'Study Abroad eyebrow pill' },
+  { fg: 'teal-600', bg: 'surface', min: 3, use: 'Study Abroad card rail' },
+  { fg: 'indigo-700', bg: 'surface', min: 4.5, use: 'Educational Development link on a card' },
+  { fg: 'indigo-700', bg: 'canvas', min: 4.5, use: 'Educational Development link on the page' },
+  { fg: 'indigo-800', bg: 'indigo-100', min: 4.5, use: 'Educational Development eyebrow pill' },
+  { fg: 'indigo-600', bg: 'surface', min: 3, use: 'Educational Development card rail' },
+
+  /* ── Experiment: the warmed grounds ──────────────────────────────────────
+     Body copy against the new cream, and against the fourth `tint` band. */
+  { fg: 'ink-800', bg: 'canvas', min: 4.5, use: 'body copy on the cream page' },
+  { fg: 'ink-600', bg: 'canvas', min: 4.5, use: 'lede and card body on cream' },
+  { fg: 'ink-600', bg: 'canvas-deep', min: 4.5, use: 'lede on a deep warm band' },
+  { fg: 'ink-600', bg: 'canvas-tint', min: 4.5, use: 'lede on the cool tint band' },
+  { fg: 'ink-500', bg: 'canvas', min: 4.5, use: 'smallest muted text on cream' },
+  { fg: 'primary-ink', bg: 'canvas-tint', min: 4.5, use: 'link on the tint band' },
+  { fg: 'magenta-800', bg: 'magenta-100', min: 4.5, use: 'ACTIVE NAV PILL' },
 ]
 
 let failed = 0

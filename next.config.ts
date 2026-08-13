@@ -23,7 +23,20 @@ const cspDirectives = [
   "form-action 'self'",
   "base-uri 'self'",
   "object-src 'none'",
-  'upgrade-insecure-requests',
+  /**
+   * `upgrade-insecure-requests` is correct everywhere the site is served over
+   * TLS, which is everywhere real. It is fatal for a plain-HTTP demo on a bare
+   * IP: the browser rewrites every /_next/static/* request to https://<host>,
+   * nothing is listening for TLS there, and the page renders with no CSS, no
+   * JS and no fonts. `localhost` is exempt — browsers treat it as a
+   * potentially trustworthy origin — which is why this is invisible until the
+   * site is opened from another machine.
+   *
+   * `DEMO_INSECURE=1` drops the directive so this experiment can be reviewed
+   * over http://<ip>:<port>. It is opt-in and off by default, so production
+   * and every normal build are unaffected. Do not set it on a real deployment.
+   */
+  ...(process.env.DEMO_INSECURE === '1' ? [] : ['upgrade-insecure-requests']),
 ].join('; ')
 
 const nextConfig: NextConfig = {

@@ -15,7 +15,7 @@ import {
 import { Button } from '@/components/ui/Button'
 import { Container } from '@/components/ui/Container'
 import { Reveal } from '@/components/ui/Reveal'
-import { Section, SectionHeading } from '@/components/ui/Section'
+import { Eyebrow, Marked, Section, SectionHeading } from '@/components/ui/Section'
 import { directionPoints, enrolmentSteps, positioning, principles } from '@/content/home'
 import {
   getAreas,
@@ -27,6 +27,8 @@ import {
 import { isLocale, type Locale } from '@/lib/i18n/config'
 import { getDictionary } from '@/lib/i18n/dictionaries'
 import { routes } from '@/lib/routes'
+import { areaTheme } from '@/lib/area-theme'
+import { cn } from '@/lib/cn'
 import { buildMetadata } from '@/lib/seo'
 
 export async function generateMetadata({
@@ -64,25 +66,39 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <>
       {/* ── Hero ──────────────────────────────────────────────────────────── */}
       <Section spacing="loose" className="relative overflow-hidden">
-        {/* Generated linework bleeding off the corner. The one piece of pure
-            decoration on the page, and the reason the hero no longer reads as a
-            block of text on an empty field. See components/brand/Motif. */}
+        {/* Three layers of pure decoration, in back-to-front order: a warm
+            gradient wash, a dot field faded out before it reaches the copy, and
+            the generated linework the baseline already had.
+
+            The wash is what makes the first screen feel like a designed surface
+            rather than a white page with text on it, and it is the single most
+            visible borrowing from the reference. All three are aria-hidden and
+            none sits under body copy at full strength. */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 mesh-warm" />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-64 -top-80 hidden size-[62rem] opacity-[0.38] lg:block xl:-right-52 xl:size-[70rem]"
+          className="pointer-events-none absolute inset-0 dot-field [mask-image:radial-gradient(ellipse_60%_50%_at_70%_10%,black,transparent)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-64 -top-80 hidden size-[62rem] opacity-[0.30] lg:block xl:-right-52 xl:size-[70rem]"
         >
           <Motif seed="tag-hero" variant="arc" showField={false} className="size-full" />
         </div>
         <Container className="relative">
           <div className="grid items-start gap-14 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-7">
-              <p className="flex items-center gap-3 text-overline font-semibold uppercase text-lilac-700">
-                <span aria-hidden="true" className="h-px w-8 bg-current opacity-60" />
-                {dict.home.heroEyebrow}
-              </p>
+              <Eyebrow tone="gold">{dict.home.heroEyebrow}</Eyebrow>
 
-              <h1 className="mt-6 text-display font-medium text-ink-950">
-                {dict.home.heroTitle}
+              {/* The headline's last phrase carries the highlighter mark. Which
+                  phrase is chosen matters: it should be the part that says what
+                  the company *is*, not an adjective. `heroTitleMark` is a
+                  separate dictionary key so each language can mark its own
+                  phrase — a translated headline rarely puts the load-bearing
+                  words in the same position. */}
+              <h1 className="mt-6 text-display text-ink-950">
+                {dict.home.heroTitle}{' '}
+                <Marked>{dict.home.heroTitleMark}</Marked>
               </h1>
 
               <p className="mt-7 max-w-xl text-lead text-ink-600">{dict.home.heroLede}</p>
@@ -91,13 +107,16 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 <Button href={routes.consult(locale)} size="lg">
                   {dict.cta.consult}
                 </Button>
-                <Button href={routes.areas(locale)} size="lg" variant="secondary">
+                {/* Gold, not magenta: exploring is the low-commitment step, and
+                    giving it the warm accent lets both invitations sit side by
+                    side without reading as two competing primaries. */}
+                <Button href={routes.areas(locale)} size="lg" variant="action">
                   {dict.cta.exploreAreas}
                 </Button>
               </div>
 
               <p className="mt-5 flex items-start gap-2 text-sm text-ink-500">
-                <CheckIcon className="mt-0.5 size-4 shrink-0 text-lilac-600" />
+                <CheckIcon className="mt-0.5 size-4 shrink-0 text-gold-700" />
                 {dict.home.heroNote}
               </p>
             </div>
@@ -108,7 +127,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 The company's structure belongs here instead; the CEFR ladder
                 now lives on the English program page, where it is relevant. */}
             <Reveal className="lg:col-span-5" delay={90}>
-              <div className="border border-border bg-surface p-6 shadow-raise sm:p-8">
+              <div className="rounded-[var(--radius-panel)] border border-border bg-surface p-6 shadow-lift sm:p-8">
                 <h2 className="font-sans text-overline font-semibold uppercase text-ink-500">
                   {dict.areas.title}
                 </h2>
@@ -116,6 +135,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {areas.map((area) => {
                     const active = isAreaActive(area.id)
                     const Icon = programIcons[area.icon as ProgramIconKey] ?? programIcons.language
+                    const theme = areaTheme(area.id)
                     return (
                       <li
                         key={area.id}
@@ -123,15 +143,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                       >
                         <Link
                           href={routes.area(locale, area.slug[locale])}
-                          className="group flex items-start gap-3.5 rounded-sm"
+                          className="group flex items-start gap-3.5 rounded-lg"
                         >
-                          <Icon
-                            className={
-                              active
-                                ? 'mt-0.5 size-5 shrink-0 text-magenta-600'
-                                : 'mt-0.5 size-5 shrink-0 text-ink-400'
-                            }
-                          />
+                          {/* Each field wears its own hue here too, so the panel
+                              and the cards further down the page agree. */}
+                          <span
+                            className={cn(
+                              'flex size-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-105',
+                              active ? theme.tile : 'bg-ink-100',
+                            )}
+                          >
+                            <Icon
+                              className={cn('size-5', active ? theme.icon : 'text-ink-500')}
+                            />
+                          </span>
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                               <span className="text-sm font-semibold text-ink-900 underline-offset-4 group-hover:underline">
@@ -182,10 +207,13 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <h2 id="positioning-heading" className="sr-only">
               {dict.about.positioningTitle}
             </h2>
+            {/* The statement keeps the serif. It is the one pull quote on the
+                page and the contrast against the heavy sans everywhere else is
+                what stops the design reading as a product landing page. */}
             <p className="font-serif text-h2 font-medium leading-snug text-white">
               {positioning[locale].statement}
             </p>
-            <p className="mt-6 border-l-2 border-magenta-500 pl-6 text-lead text-lilac-200">
+            <p className="mt-6 border-l-2 border-gold-400 pl-6 text-lead text-lilac-200">
               {positioning[locale].support}
             </p>
           </Reveal>
@@ -219,7 +247,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                 >
                   <span
                     aria-hidden="true"
-                    className="mt-1 font-serif text-3xl font-medium leading-none text-lilac-700 transition-colors duration-300 group-hover:text-magenta-600"
+                    className="mt-1 font-display text-3xl font-extrabold leading-none text-lilac-700 transition-colors duration-300 group-hover:text-magenta-600"
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
@@ -259,7 +287,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <p className="mt-10">
             <Link
               href={routes.areas(locale)}
-              className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
             >
               {dict.common.viewAll}
               <ArrowRightIcon className="size-4" />
@@ -298,7 +326,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <p className="mt-10">
             <Link
               href={routes.areas(locale)}
-              className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
             >
               {dict.common.viewAll}
               <ArrowRightIcon className="size-4" />
@@ -317,26 +345,33 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             lede={dict.home.pathLede}
           />
 
-          <ol className="mt-14 grid gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          {/* Each step becomes a card rather than bare text on the canvas. The
+              baseline's version was four columns of prose with a small numbered
+              dot; as cards the sequence reads as four discrete moves, which is
+              what a process section is for. */}
+          <ol className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {enrolmentSteps.map((step, index) => (
-              <li key={step.title.en} className="relative">
+              <Reveal
+                as="li"
+                key={step.title.en}
+                delay={index * 70}
+                className="relative flex flex-col rounded-[var(--radius-panel)] border border-border bg-surface p-6 shadow-raise
+                           transition-[box-shadow,transform] duration-300 ease-[var(--ease-out-soft)] hover:-translate-y-1 hover:shadow-lift"
+              >
                 <div className="flex items-center gap-3">
-                  <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-sans text-sm font-semibold text-white">
+                  {/* Gold, and larger. The number is the only thing carrying the
+                      sequence, so it earns the warm accent — and gold takes
+                      ink-950 rather than white for the same 1.9:1 reason the
+                      action button does. */}
+                  <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-gold-200 font-sans text-lg font-extrabold text-ink-950">
                     {index + 1}
                   </span>
-                  {/* Connector rule, hidden on the last item and on small screens. */}
-                  {index < enrolmentSteps.length - 1 ? (
-                    <span
-                      aria-hidden="true"
-                      className="hidden h-px flex-1 bg-border lg:block"
-                    />
-                  ) : null}
                 </div>
-                <h3 className="mt-5 text-h3 font-medium leading-snug">{step.title[locale]}</h3>
+                <h3 className="mt-5 text-h3 leading-snug">{step.title[locale]}</h3>
                 <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-ink-600">
                   {step.body[locale]}
                 </p>
-              </li>
+              </Reveal>
             ))}
           </ol>
         </Container>
@@ -357,7 +392,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <p className="mt-8">
                 <Link
                   href={routes.about(locale)}
-                  className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-300 underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-magenta-300 underline-offset-4 hover:underline"
                 >
                   {locale === 'vi' ? 'Tìm hiểu về TAG' : 'More about TAG'}
                   <ArrowRightIcon className="size-4" />
@@ -373,7 +408,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   delay={index * 70}
                   className="border-t border-lilac-800 py-6 first:border-t-0 first:pt-0 last:pb-0"
                 >
-                  <h3 className="font-serif text-h3 font-medium text-white">
+                  <h3 className="text-h3 text-white">
                     {point.title[locale]}
                   </h3>
                   <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-lilac-300">
@@ -417,7 +452,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             <p className="mt-10">
               <Link
                 href={routes.resources(locale)}
-                className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
               >
                 {dict.common.viewAll}
                 <ArrowRightIcon className="size-4" />
@@ -430,8 +465,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       {/* ── Closing CTA ───────────────────────────────────────────────────── */}
       <Section tone="sunk" spacing="tight" aria-labelledby="cta-heading">
         <Container width="narrow">
-          <div className="border-t-2 border-magenta-600 bg-surface p-8 sm:p-12 shadow-raise">
-            <h2 id="cta-heading" className="text-h2 font-medium">
+          {/* The final panel is the one place the two accents appear together
+              as a field: a gradient rail across the top, magenta into gold.
+              It is four pixels tall, which is the point — it closes the page
+              with the brand rather than shouting. */}
+          <div className="overflow-hidden rounded-[var(--radius-panel)] bg-surface shadow-lift">
+            <div
+              aria-hidden="true"
+              className="h-1.5 w-full bg-gradient-to-r from-magenta-600 via-magenta-500 to-gold-400"
+            />
+            <div className="p-8 sm:p-12">
+            <h2 id="cta-heading" className="text-h2">
               {dict.home.ctaTitle}
             </h2>
             <p className="mt-4 text-lead text-ink-600">{dict.home.ctaBody}</p>
@@ -442,6 +486,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               <Button href={routes.contact(locale)} size="lg" variant="secondary">
                 {dict.cta.contactUs}
               </Button>
+            </div>
             </div>
           </div>
         </Container>

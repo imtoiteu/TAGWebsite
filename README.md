@@ -1,5 +1,13 @@
 # THAI ANH GIANG TAG — Website
 
+> ## ⚠ TAGWebsite — TracyEnglish UI Experiment
+>
+> **This checkout is an experimental visual branch, not the production site.**
+> The stable baseline is `/root/imtoiteu/TAGWebsite`. Everything below describes
+> the project as a whole; what is different here is in **[EXPERIMENT.md](./EXPERIMENT.md)**.
+> Delete this directory to discard the experiment — nothing else needs undoing.
+
+
 Marketing and enrolment website for **CÔNG TY TNHH DỊCH VỤ VÀ PHÁT TRIỂN GIÁO DỤC THÁI ANH GIANG TAG**
 (THAI ANH GIANG TAG EDUCATIONAL DEVELOPMENT AND SERVICES COMPANY LIMITED).
 

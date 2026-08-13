@@ -1,33 +1,58 @@
 @import 'tailwindcss';
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   TAG DESIGN TOKENS
+   TAG DESIGN TOKENS — TracyEnglish UI EXPERIMENT
+   ═══════════════════════════════════════════════════════════════════════════
 
-   The palette is: SOFT LAVENDER + WHITE + VIVID MAGENTA + DARK NEUTRAL.
+   ⚠ THIS IS THE EXPERIMENTAL BRANCH. The stable design lives in the sibling
+   checkout at /root/imtoiteu/TAGWebsite. See EXPERIMENT.md.
 
-   Lavender carries the large surfaces, white carries the content, and a single
-   vivid magenta carries interaction. The accent stays powerful because it is
-   rare — it appears on the primary action, the active navigation state, links
-   and small marks, and nowhere else. There are no large magenta fields.
+   ── What changed, and why ──────────────────────────────────────────────────
 
-   Three layers, in order of preference at a call site:
+   The baseline is a cool, editorial system: a lavender canvas, a serif
+   headline face, 2px corners and shadows you have to look for. It is
+   restrained and credible, and it reads a little austere — the brief was that
+   it should feel more energetic and memorable.
 
-     1. Semantic tokens   canvas / surface / primary / border …  ← prefer these
-     2. Numeric ramps     lilac-* / magenta-* / ink-*            ← when you need
-                                                                   a specific step
-     3. Feedback ramps    success / warning / danger             ← never magenta
+   This experiment borrows the *structural* qualities that make the reference
+   feel alive, and deliberately leaves behind what belongs to an
+   English-coaching product:
 
-   Feedback colour is deliberately independent of the brand accent: an "enrolling
-   now" badge must not read as a call to action, and a warning must not read as
-   branding. See `lib/status.ts`.
+     BORROWED                          NOT BORROWED
+     warm paper ground                 CEFR / skill colour semantics
+     a warm action colour beside       gamification (streaks, mastery rings)
+       the cool brand colour           the speech-bubble corner (their motif)
+     generous rounding                 opacity-based fade-in (see Reveal below)
+     layered, liftable elevation       a rounded display face — Vietnamese
+     colour that encodes meaning         diacritics need the vertical room
+     decorative gradient + dot fields
+     a highlighter mark on headlines
+
+   ── The palette ────────────────────────────────────────────────────────────
+
+   TAG's magenta is kept exactly as-is. It is the company's identity and this
+   is a visual experiment, not a rebrand. What changes is everything around it:
+
+     • The ground moves from cool lavender (#f4f0f8) to a warm cream. This is
+       the single largest change and does most of the work — the same magenta
+       reads warmer and more confident on cream than on lavender.
+     • A **gold** ramp joins as the second accent, carrying energy and
+       "start here" moments. Magenta still owns the primary action, so the two
+       never compete: gold marks, magenta acts.
+     • Each of the three business areas gets its own hue, so the company's
+       structure is legible at a glance rather than only in the copy. This is
+       the one idea taken wholesale from the reference, where colour encodes
+       meaning rather than decorating.
+
+   Contrast is enforced the same way as the baseline: `npm run contrast:report`
+   plus axe-core in the Playwright suite. Text steps below are chosen against
+   the cream ground, not against white, because cream is what the page is.
    ═══════════════════════════════════════════════════════════════════════════ */
 
 @theme {
-  /* ── Brand accent: magenta ──────────────────────────────────────────────
+  /* ── Brand accent: magenta. Unchanged from the baseline. ─────────────────
      600 is the fill (white on it = 4.92:1). 700 is the *text* step — 600 as
-     text measures 4.24:1 on the lavender canvas and fails AA, so magenta text
-     and links must use 700 or darker. This mirrors the rule that used to apply
-     to the old ochre accent, and axe-core enforces it in CI.                */
+     text fails AA on a light ground, so magenta text and links use 700+.    */
   --color-magenta-50: #fff1f5;
   --color-magenta-100: #ffe0e9;
   --color-magenta-200: #ffc2d4;
@@ -39,10 +64,29 @@
   --color-magenta-800: #93002f;
   --color-magenta-900: #6e0025;
 
-  /* ── Lavender: surfaces, borders, decorative marks, recessed states ───── */
+  /* ── Gold: the second accent. New in this experiment. ───────────────────
+     Carries energy, highlights and "begin here" moments. Deliberately a
+     golden amber rather than an orange: orange beside magenta reads as a
+     warning, gold beside magenta reads as warmth.
+
+     Only 700+ is legible as text on cream (500 measures ~2.4:1), so gold is
+     used as a *field* with ink on top, never as small text. The 200 step is
+     the highlighter mark.                                                   */
+  --color-gold-50: #fff8ea;
+  --color-gold-100: #ffefcb;
+  --color-gold-200: #ffdf98;
+  --color-gold-300: #fcc95c;
+  --color-gold-400: #f7b02c;
+  --color-gold-500: #e8940b;
+  --color-gold-600: #c47206;
+  --color-gold-700: #9c560a;
+  --color-gold-800: #7d440f;
+  --color-gold-900: #663810;
+
+  /* ── Lavender: tinted surfaces, borders, recessed states. ─────────────── */
   --color-lilac-50: #f9f6fb;
-  --color-lilac-100: #f2ecf7;
-  --color-lilac-200: #e6daee;
+  --color-lilac-100: #f3edf8;
+  --color-lilac-200: #e7dcef;
   --color-lilac-300: #d2c2e4;
   --color-lilac-400: #baa8d7;
   --color-lilac-500: #9c86bd;
@@ -52,48 +96,79 @@
   --color-lilac-900: #352b45;
   --color-lilac-950: #1f1a2b;
 
-  /* ── Ink: the typographic ramp. Neutral, with a faint violet cast so it
-     sits on lavender without looking like grey printed on purple.          */
-  --color-ink-50: #f8f7fa;
-  --color-ink-100: #efedf2;
-  --color-ink-200: #e0dce6;
-  --color-ink-300: #c2bdc9;
-  --color-ink-400: #837e8a;
-  --color-ink-500: #6b666f;
-  --color-ink-600: #535253;
-  --color-ink-700: #414046;
-  --color-ink-800: #303033;
-  --color-ink-900: #27272a;
-  --color-ink-950: #18171b;
+  /* ── Area hues ─────────────────────────────────────────────────────────
+     One per business area, so the three fields are distinguishable before a
+     word is read. Language keeps the brand magenta because it is the active
+     offering; the other two take cool hues so they read as peers rather than
+     as lesser versions of the live one.
+
+     teal   → Study Abroad             (distance, destinations)
+     indigo → Educational Development  (systems, institutions)               */
+  --color-teal-50: #eefaf6;
+  --color-teal-100: #d0f2e7;
+  --color-teal-200: #a3e5d2;
+  --color-teal-300: #66d0b6;
+  --color-teal-400: #33b697;
+  --color-teal-500: #159a7c;
+  --color-teal-600: #0b7c64;
+  --color-teal-700: #0a6252;
+  --color-teal-800: #0b4e42;
+  --color-teal-900: #0a4038;
+
+  --color-indigo-50: #f1f2fe;
+  --color-indigo-100: #e4e6fd;
+  --color-indigo-200: #ccd0fb;
+  --color-indigo-300: #a9aff6;
+  --color-indigo-400: #8a89f0;
+  --color-indigo-500: #6f68e5;
+  --color-indigo-600: #5b4bd0;
+  --color-indigo-700: #4c3cae;
+  --color-indigo-800: #3f338c;
+  --color-indigo-900: #362e70;
+
+  /* ── Ink: the typographic ramp. Warmed slightly against the cream ground
+     so text does not read as cool grey printed on a warm page.             */
+  --color-ink-50: #faf8f6;
+  --color-ink-100: #f2efec;
+  --color-ink-200: #e5e0da;
+  --color-ink-300: #c6bfb7;
+  --color-ink-400: #857f77;
+  --color-ink-500: #6d6760;
+  --color-ink-600: #55504b;
+  --color-ink-700: #423e3a;
+  --color-ink-800: #322f2c;
+  --color-ink-900: #272522;
+  --color-ink-950: #1a1815;
 
   /* ── Semantic surfaces ─────────────────────────────────────────────────
-     canvas is the page. surface is content. The page never sits on white and
-     content never sits on lavender — that separation is what keeps cards
-     legible without needing heavy borders or shadows.                      */
-  --color-canvas: #f4f0f8;
-  --color-canvas-deep: #ece6f3;
+     `canvas` is the warm cream page. `surface` is white content sitting on
+     it. The separation is what lets a card read as lifted without a heavy
+     border — the same rule as the baseline, with a warmer ground.          */
+  --color-canvas: #fffbf5;
+  --color-canvas-deep: #f8f1e9;
+  --color-canvas-tint: #f5f0f9;
   --color-surface: #ffffff;
-  --color-surface-muted: #faf8fc;
+  --color-surface-muted: #fdfaf6;
 
-  /* ── Semantic accents ──────────────────────────────────────────────────
-     `primary` fills, `primary-ink` writes. Never swap them.                */
+  /* ── Semantic accents. `primary` fills, `primary-ink` writes. ─────────── */
   --color-primary: var(--color-magenta-600);
   --color-primary-hover: var(--color-magenta-700);
   --color-primary-active: var(--color-magenta-800);
   --color-primary-ink: var(--color-magenta-700);
   --color-primary-soft: var(--color-magenta-50);
 
+  --color-action: var(--color-gold-400);
+  --color-action-hover: var(--color-gold-300);
+  --color-action-ink: var(--color-gold-700);
+
   /* ── Semantic lines ────────────────────────────────────────────────────
-     `border` is decorative (1.4:1 — rules, dividers, card edges).
-     `border-strong` bounds interactive controls, where WCAG 1.4.11 needs
-     3:1 and the border IS the control boundary.                            */
+     `border` is decorative. `border-strong` bounds interactive controls,
+     where WCAG 1.4.11 needs 3:1 and the border IS the control boundary.    */
   --color-border: var(--color-ink-200);
   --color-border-strong: var(--color-ink-400);
-  --color-accent-soft: var(--color-lilac-300);
+  --color-accent-soft: var(--color-gold-200);
 
-  /* ── Feedback. Independent of the brand accent by design. ──────────────
-     success  = operating / available      warning = opening soon, caveats
-     danger   = errors                     (in-development uses lilac)      */
+  /* ── Feedback. Independent of both brand accents by design. ───────────── */
   --color-success-50: #edf7f0;
   --color-success-100: #d9edde;
   --color-success-500: #2f8348;
@@ -111,36 +186,45 @@
   --color-danger-500: #c33127;
   --color-danger-700: #98241d;
 
-  /* ── Typography ────────────────────────────────────────────────────────── */
-  /* Newsreader: editorial serif with proper Vietnamese diacritics.
-     Be Vietnam Pro: designed specifically for Vietnamese text. */
+  /* ── Typography ────────────────────────────────────────────────────────
+     Headings move from Newsreader (serif) to Be Vietnam Pro at 800.
+
+     This is the second-biggest change after the ground colour, and the one
+     most worth arguing about — the serif is a large part of why the baseline
+     reads as considered. It is swapped because a heavy geometric sans is
+     what gives the reference its forward lean, and because Be Vietnam Pro
+     was drawn for Vietnamese: its diacritics are designed to sit above cap
+     height rather than collide with it, which a Latin display face at 800
+     will not do.
+
+     Newsreader is KEPT and still carries article prose and pull quotes, so
+     long-form reading stays editorial and TAG does not turn into a SaaS
+     landing page. `--font-display` is the new heading face.                */
   --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
 
-  /* Fluid editorial scale. Clamps keep long Vietnamese headlines from
-     overflowing on small screens — Vietnamese runs ~20% longer than English. */
-  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 4.75rem);
-  --text-display--line-height: 1.04;
-  --text-display--letter-spacing: -0.022em;
+  /* Fluid editorial scale. Slightly larger and tighter than the baseline:
+     a heavy sans carries tighter tracking than a serif can.                */
+  --text-display: clamp(2.6rem, 1.6rem + 4.6vw, 5rem);
+  --text-display--line-height: 1.03;
+  --text-display--letter-spacing: -0.032em;
 
-  --text-h1: clamp(2rem, 1.4rem + 2.8vw, 3.25rem);
-  --text-h1--line-height: 1.1;
-  --text-h1--letter-spacing: -0.018em;
+  --text-h1: clamp(2.1rem, 1.4rem + 3vw, 3.5rem);
+  --text-h1--line-height: 1.08;
+  --text-h1--letter-spacing: -0.028em;
 
-  --text-h2: clamp(1.6rem, 1.25rem + 1.6vw, 2.35rem);
-  --text-h2--line-height: 1.17;
-  --text-h2--letter-spacing: -0.014em;
+  --text-h2: clamp(1.7rem, 1.28rem + 1.8vw, 2.6rem);
+  --text-h2--line-height: 1.14;
+  --text-h2--letter-spacing: -0.022em;
 
-  --text-h3: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
-  --text-h3--line-height: 1.28;
-  --text-h3--letter-spacing: -0.008em;
+  --text-h3: clamp(1.3rem, 1.12rem + 0.8vw, 1.7rem);
+  --text-h3--line-height: 1.26;
+  --text-h3--letter-spacing: -0.014em;
 
   --text-lead: clamp(1.075rem, 1rem + 0.42vw, 1.3rem);
   --text-lead--line-height: 1.62;
 
-  /* Long-form body copy. Scales with the viewport so the article measure stays
-     near 75 characters as its column widens from 100% on a phone to 776px on a
-     desktop — a fixed 17px in an 800px column would run to 94 characters. */
   --text-body: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
   --text-body--line-height: 1.7;
 
@@ -148,16 +232,59 @@
   --text-overline--line-height: 1.2;
   --text-overline--letter-spacing: 0.13em;
 
-  /* ── Layout ────────────────────────────────────────────────────────────── */
+  /* ── Layout ────────────────────────────────────────────────────────────
+     The baseline's 2px corner is replaced by a generous one. Rounding is
+     the cheapest single change that moves a page from "document" toward
+     "product", which is most of what the brief asked for.                  */
   --spacing-gutter: 1.25rem;
-  --radius-card: 0.5rem;
+  --radius-card: 1.25rem;
+  --radius-panel: 1.75rem;
 
-  /* Shadows are barely-there and tinted violet rather than black, so a raised
-     white card reads as lifted off the lavender rather than smudged. */
-  --shadow-raise: 0 1px 2px rgb(53 43 69 / 0.05), 0 6px 18px -8px rgb(53 43 69 / 0.14);
-  --shadow-lift: 0 2px 4px rgb(53 43 69 / 0.06), 0 14px 32px -12px rgb(53 43 69 / 0.2);
+  /* Layered elevation, warm-tinted so a white card reads as lifted off the
+     cream rather than smudged onto it. `lift` is the hover state.          */
+  --shadow-raise: 0 1px 2px rgb(60 42 24 / 0.04), 0 6px 16px -6px rgb(60 42 24 / 0.1);
+  --shadow-lift: 0 4px 8px -2px rgb(60 42 24 / 0.07), 0 20px 40px -16px rgb(60 42 24 / 0.2);
+  --shadow-press: inset 0 2px 4px rgb(60 42 24 / 0.1);
 
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* ── Motion ────────────────────────────────────────────────────────────
+     Decorative only. Nothing that carries text uses opacity — see the
+     Reveal note in the utilities layer below.                              */
+  --animate-pop-in: pop-in 0.34s var(--ease-out-soft) both;
+  --animate-draw-mark: draw-mark 0.7s var(--ease-out-soft) 0.25s both;
+  --animate-float: float 7s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  0% {
+    transform: scale(0.96);
+  }
+  70% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes draw-mark {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -180,11 +307,15 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* Headings are the display face at 800. `text-wrap: balance` matters more
+     here than in the baseline: a heavy face at a tight measure strands single
+     words far more visibly than a serif does. */
   h1,
   h2,
   h3,
   h4 {
-    font-family: var(--font-serif);
+    font-family: var(--font-display);
+    font-weight: 800;
     color: var(--color-ink-950);
     text-wrap: balance;
   }
@@ -193,36 +324,35 @@
     text-wrap: pretty;
   }
 
-  /* A single, consistent focus treatment everywhere. The accent reads clearly
-     against white, against the lavender canvas, and against lavender chips. */
+  /* One focus treatment everywhere. Magenta reads clearly on cream, on white
+     and on gold chips alike. */
   :focus-visible {
     outline: 2px solid var(--color-magenta-600);
     outline-offset: 3px;
-    border-radius: 2px;
+    border-radius: 4px;
   }
 
-  /* On the dark ink sections magenta-600 falls to 3.03:1. The 300 step keeps
-     the ring at 7.1:1 there. */
+  /* On dark sections magenta-600 falls to 3.03:1; the 300 step keeps the ring
+     at 7.1:1 there. */
   .on-dark :focus-visible {
     outline-color: var(--color-magenta-300);
   }
 
-  /* Anything a table of contents links to must clear the sticky header, or the
-     heading lands underneath it. 6rem = header (5rem at lg) plus breathing room. */
   :target {
     scroll-margin-top: 6rem;
   }
 
-  /* Vietnamese stacked diacritics (ề, ữ, ạ) need a little more headroom than
-     Latin text; without this they can collide with descenders above. */
+  /* Vietnamese stacked diacritics (ề, ữ, ạ) need headroom. This matters more
+     at weight 800 than it did at the baseline's serif 500 — the marks are
+     heavier and sit closer to the cap line. */
   :lang(vi) h1,
   :lang(vi) h2,
   :lang(vi) h3 {
-    line-height: 1.22;
+    line-height: 1.2;
   }
 
-  /* Lavender rather than magenta: a magenta selection over a paragraph is a
-     large accent field, which is exactly what the palette avoids. */
+  /* Gold rather than magenta: a magenta selection over a paragraph is a large
+     accent field, which is exactly what the palette avoids. */
   ::selection {
     background-color: var(--color-accent-soft);
     color: var(--color-ink-950);
@@ -230,8 +360,6 @@
 }
 
 @layer utilities {
-  /* Respect the OS reduced-motion setting: disable transforms and transitions
-     rather than merely shortening them. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -246,25 +374,23 @@
   /**
    * Scroll reveal. See `components/ui/Reveal.tsx`.
    *
-   * Transform only — **never opacity.** A fade looks nicer for about 300ms and
-   * costs real accessibility: mid-transition, `ink-500` over the canvas blends
-   * to #9d99a1 and measures 2.67:1, so for the length of every reveal the page
-   * carries text below the AA threshold. axe-core caught it on the mobile
-   * homepage; a reader with low vision would have caught it the same way,
-   * repeatedly, on every scroll. Moving content that is never less than fully
-   * opaque has no such state.
+   * Transform only — **never opacity.** This is kept exactly as the baseline
+   * has it, and is the one place this experiment deliberately does NOT follow
+   * the reference, which fades content in.
    *
-   * It also makes the effect fail safe. Nothing is ever hidden, so a browser
-   * that cannot run the observer, a printer, and a reader who jumps straight to
-   * an anchor all get the complete page — the animation is purely additive.
-   *
-   * Gated on `prefers-reduced-motion` so for a reader who asked for less it does
-   * not exist, rather than merely running faster.
+   * A fade looks nicer for about 300ms and costs real accessibility:
+   * mid-transition, `ink-500` over the canvas blends toward the background and
+   * drops below the AA threshold, so for the length of every reveal the page
+   * carries failing text. axe-core caught exactly that on the baseline's
+   * mobile homepage. Moving content that is never less than fully opaque has
+   * no such state, and fails safe: nothing is ever hidden, so a browser that
+   * cannot run the observer, a printer, and a reader who jumps to an anchor
+   * all get the complete page.
    */
   @media (prefers-reduced-motion: no-preference) {
     @media (scripting: enabled) {
       [data-reveal][data-visible='false'] {
-        transform: translateY(16px);
+        transform: translateY(18px);
       }
       [data-reveal] {
         transform: none;
@@ -273,7 +399,6 @@
     }
   }
 
-  /* Skip-link: visually hidden until focused. */
   .skip-link {
     position: absolute;
     left: 0.75rem;
@@ -283,5 +408,49 @@
   }
   .skip-link:focus {
     top: 0.75rem;
+  }
+
+  /* ── Decorative fields ───────────────────────────────────────────────────
+     Used behind heroes and section headers. Kept to two — a warm gradient
+     wash and a dot field — because more than that and the page starts
+     competing with its own content. Both are `aria-hidden` at every call
+     site and neither ever sits directly under body copy.
+
+     ⚠ These are deliberately NOT named `bg-*`.
+
+     `cn()` runs tailwind-merge, which resolves conflicts by class-name
+     *prefix*: it has no idea that a hand-written `.bg-mesh-ink` sets only
+     `background-image`, so it files it in the same `bg-*` conflict group as
+     `bg-lilac-950` and drops whichever came first. That silently deleted the
+     background colour from every dark section — lilac-200 text on a cream
+     page, completely unreadable.
+
+     Worse, the test suite went green through it: axe-core skips its
+     colour-contrast rule when an element carries a background image it cannot
+     evaluate, so 133 passing tests and a full accessibility sweep said nothing
+     was wrong. Only looking at the page caught it. Keeping these outside the
+     `bg-` namespace makes the collision impossible rather than merely fixed. */
+  .mesh-warm {
+    background-image: radial-gradient(
+        ellipse 70% 55% at 12% 0%,
+        rgb(224 0 73 / 0.1),
+        transparent 60%
+      ),
+      radial-gradient(ellipse 60% 50% at 92% 8%, rgb(247 176 44 / 0.2), transparent 62%),
+      radial-gradient(ellipse 70% 60% at 60% 100%, rgb(111 104 229 / 0.09), transparent 65%);
+  }
+
+  .mesh-ink {
+    background-image: radial-gradient(
+        ellipse 60% 50% at 8% 0%,
+        rgb(224 0 73 / 0.3),
+        transparent 62%
+      ),
+      radial-gradient(ellipse 55% 45% at 95% 10%, rgb(247 176 44 / 0.16), transparent 60%);
+  }
+
+  .dot-field {
+    background-image: radial-gradient(rgb(101 83 131 / 0.14) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 }

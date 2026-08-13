@@ -92,7 +92,7 @@ export function PathwayLadder({
                   <p className="mt-2">
                     <Link
                       href={routes.course(locale, course.slug[locale])}
-                      className="rounded-sm text-xs font-semibold text-magenta-700 underline-offset-4 hover:underline"
+                      className="rounded-lg text-xs font-semibold text-magenta-700 underline-offset-4 hover:underline"
                     >
                       {course.title[locale]} →
                     </Link>

@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { Motif } from '@/components/brand/Motif'
 import { ArrowRightIcon, programIcons, type ProgramIconKey } from '@/components/icons'
 import { Badge } from '@/components/ui/Badge'
+import { areaTheme } from '@/lib/area-theme'
 import { cn } from '@/lib/cn'
 import type { Area, Program } from '@/lib/content/schema'
 import type { Locale } from '@/lib/i18n/config'
@@ -38,18 +39,25 @@ export function AreaCard({
   const dict = getDictionary(locale)
   const Icon = programIcons[area.icon as ProgramIconKey] ?? programIcons.language
   const activeCount = programs.filter((p) => p.status === 'active').length
+  const theme = areaTheme(area.id)
 
   return (
     <article
       className={cn(
-        'group relative flex flex-col overflow-hidden border bg-surface shadow-raise',
+        'group relative flex flex-col overflow-hidden rounded-[var(--radius-panel)] border bg-surface shadow-raise',
         'transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-out-soft)]',
-        'hover:-translate-y-1 hover:shadow-lift',
-        isActive ? 'border-border hover:border-magenta-400' : 'border-border hover:border-lilac-500',
-        featured && 'border-l-2 border-l-magenta-600',
+        'hover:-translate-y-1.5 hover:shadow-lift',
+        'border-border',
+        theme.hoverBorder,
         className,
       )}
     >
+      {/* The area's hue as a rail across the top of the card. Replaces the
+          baseline's left border on the featured card: a full-width rail reads
+          as "this card belongs to that field" rather than as emphasis, which
+          is what we want when all three are peers. */}
+      <div aria-hidden="true" className={cn('h-1.5 w-full', theme.rail, !featured && 'opacity-70')} />
+
       {/* A quiet band of generated artwork: enough to give each pillar a
           distinct silhouette in a row of three without asserting anything. */}
       <div className="relative h-24 overflow-hidden border-b border-border">
@@ -62,14 +70,25 @@ export function AreaCard({
 
       <div className="flex flex-1 flex-col p-7 sm:p-8">
       <div className="flex items-start justify-between gap-4">
-        <Icon className={cn('size-8', isActive ? 'text-magenta-600' : 'text-ink-400')} />
+        {/* Icon in a tinted tile rather than bare. The tile is what makes a
+            row of three cards scannable as three *different things* at a
+            glance, which bare icons on white never quite manage. */}
+        <span
+          className={cn(
+            'flex size-13 shrink-0 items-center justify-center rounded-2xl',
+            isActive ? theme.tile : 'bg-ink-100',
+            'transition-transform duration-300 ease-[var(--ease-out-soft)] group-hover:scale-105',
+          )}
+        >
+          <Icon className={cn('size-7', isActive ? theme.icon : 'text-ink-500')} />
+        </span>
         <Badge tone={isActive ? 'active' : 'planned'} dot={isActive}>
           {isActive ? dict.areas.activeCount(activeCount) : dict.areas.allDeveloping}
         </Badge>
       </div>
 
-      <h3 className="mt-6 text-h3 font-medium">
-        <Link href={routes.area(locale, area.slug[locale])} className="rounded-sm">
+      <h3 className="mt-6 text-h3">
+        <Link href={routes.area(locale, area.slug[locale])} className="rounded-lg">
           <span className="absolute inset-0" aria-hidden="true" />
           {area.name[locale]}
         </Link>
@@ -112,7 +131,7 @@ export function AreaCard({
       <p
         className={cn(
           'mt-6 flex items-center gap-2 text-sm font-semibold',
-          isActive ? 'text-magenta-700' : 'text-ink-600',
+          isActive ? theme.text : 'text-ink-600',
         )}
       >
         {dict.areas.exploreArea}

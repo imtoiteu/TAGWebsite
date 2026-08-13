@@ -48,9 +48,9 @@ export function CourseCard({
   return (
     <article
       className={cn(
-        'group relative flex flex-col overflow-hidden border border-border bg-surface shadow-raise',
+        'group relative flex flex-col overflow-hidden rounded-[var(--radius-panel)] border border-border bg-surface shadow-raise',
         'transition-[border-color,box-shadow,transform] duration-300 ease-[var(--ease-out-soft)]',
-        'hover:-translate-y-1 hover:border-magenta-400 hover:shadow-lift',
+        'hover:-translate-y-1.5 hover:border-magenta-400 hover:shadow-lift',
         'focus-within:border-magenta-500',
         className,
       )}
@@ -70,7 +70,7 @@ export function CourseCard({
 
       <div className="flex flex-1 flex-col p-6 sm:p-7">
         <h3 className="text-h3 font-medium">
-          <Link href={routes.course(locale, course.slug[locale])} className="rounded-sm">
+          <Link href={routes.course(locale, course.slug[locale])} className="rounded-lg">
             {/* Stretches the hit area over the card without adding a tab stop. */}
             <span className="absolute inset-0" aria-hidden="true" />
             {course.title[locale]}

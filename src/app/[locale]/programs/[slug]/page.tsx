@@ -99,7 +99,7 @@ export default async function ProgramPage({
               {area ? (
                 <Link
                   href={routes.area(locale, area.slug[locale])}
-                  className="rounded-sm text-sm text-ink-500 underline-offset-4 hover:text-magenta-700 hover:underline"
+                  className="rounded-lg text-sm text-ink-500 underline-offset-4 hover:text-magenta-700 hover:underline"
                 >
                   {area.name[locale]}
                 </Link>
@@ -183,7 +183,7 @@ export default async function ProgramPage({
                     <div className="flex items-baseline gap-4 sm:col-span-4">
                       <span
                         aria-hidden="true"
-                        className="font-serif text-xl font-medium text-lilac-700"
+                        className="font-display text-xl font-extrabold text-lilac-700"
                       >
                         {String(index + 1).padStart(2, '0')}
                       </span>
@@ -329,7 +329,7 @@ export default async function ProgramPage({
               <p className="mt-6">
                 <Link
                   href={routes.contact(locale)}
-                  className="inline-flex items-center gap-2 rounded-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+                  className="inline-flex items-center gap-2 rounded-lg font-semibold text-magenta-700 underline-offset-4 hover:underline"
                 >
                   {dict.programs.notifyMe}
                   <ArrowRightIcon className="size-4" />

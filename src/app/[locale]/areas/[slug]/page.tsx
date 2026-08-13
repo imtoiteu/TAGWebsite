@@ -129,7 +129,7 @@ export default async function AreaPage({
         <Section tone="ink" spacing="tight">
           <Container width="narrow">
             <blockquote className="border-l-2 border-magenta-500 pl-6 sm:pl-8">
-              <p className="font-serif text-h2 font-medium leading-snug text-white">
+              <p className="text-h2 leading-snug text-white">
                 {area.principle[locale]}
               </p>
             </blockquote>
@@ -159,7 +159,7 @@ export default async function AreaPage({
                 <li key={item.title.en} className="flex gap-5">
                   <span
                     aria-hidden="true"
-                    className="mt-1 font-serif text-2xl font-medium leading-none text-lilac-700"
+                    className="mt-1 font-display text-2xl font-extrabold leading-none text-lilac-700"
                   >
                     {String(index + 1).padStart(2, '0')}
                   </span>
@@ -253,7 +253,7 @@ export default async function AreaPage({
             <p className="mt-10">
               <Link
                 href={routes.teachers(locale)}
-                className="inline-flex items-center gap-2 rounded-sm text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-magenta-700 underline-offset-4 hover:underline"
               >
                 {dict.common.viewAll}
                 <ArrowRightIcon className="size-4" />

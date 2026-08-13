@@ -230,7 +230,7 @@ export default async function CoursePage({
                   <div className="flex items-baseline gap-4 sm:col-span-4">
                     <span
                       aria-hidden="true"
-                      className="font-serif text-xl font-medium text-lilac-700"
+                      className="font-display text-xl font-extrabold text-lilac-700"
                     >
                       {String(index + 1).padStart(2, '0')}
                     </span>

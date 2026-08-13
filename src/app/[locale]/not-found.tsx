@@ -19,7 +19,7 @@ export default function NotFound() {
   return (
     <Section spacing="loose">
       <Container width="narrow">
-        <p className="font-serif text-h1 font-medium text-magenta-700">404</p>
+        <p className="text-h1 text-magenta-700">404</p>
         <h1 className="mt-4 text-h1 font-medium text-ink-950">{dict.notFound.title}</h1>
         <p className="mt-5 text-lead text-ink-600">{dict.notFound.body}</p>
         <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:gap-4">

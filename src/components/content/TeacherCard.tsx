@@ -42,7 +42,7 @@ export function TeacherCard({
         ) : (
           <span
             aria-hidden="true"
-            className="flex size-18 shrink-0 items-center justify-center rounded-full bg-lilac-200 font-serif text-xl font-semibold text-magenta-700"
+            className="flex size-18 shrink-0 items-center justify-center rounded-full bg-lilac-200 font-display text-xl font-extrabold text-magenta-700"
           >
             {initials(teacher.name)}
           </span>

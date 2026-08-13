@@ -57,7 +57,7 @@ export function LanguageSwitcher({
                  stable and meaningful at every viewport. */
               aria-label={localeNames[target]}
               className={cn(
-                'rounded-sm px-1 py-0.5 text-sm transition-colors',
+                'rounded-lg px-1 py-0.5 text-sm transition-colors',
                 isCurrent
                   ? 'font-semibold text-ink-900'
                   : 'text-ink-500 hover:text-magenta-700 underline-offset-4 hover:underline',

@@ -141,7 +141,7 @@ export default async function AboutPage({ params }: { params: Promise<{ locale: 
                   key={point.title.en}
                   className="border-t border-lilac-800 py-6 first:border-t-0 first:pt-0 last:pb-0"
                 >
-                  <h3 className="font-serif text-h3 font-medium text-white">
+                  <h3 className="text-h3 text-white">
                     {point.title[locale]}
                   </h3>
                   <p className="mt-2.5 text-[0.9375rem] leading-relaxed text-lilac-300">

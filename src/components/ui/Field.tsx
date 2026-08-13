@@ -18,7 +18,7 @@ import { cn } from '@/lib/cn'
  */
 
 const controlBase =
-  'w-full rounded-sm border bg-surface px-3.5 py-2.5 text-base text-ink-900 ' +
+  'w-full rounded-lg border bg-surface px-3.5 py-2.5 text-base text-ink-900 ' +
   'placeholder:text-ink-400 transition-colors ' +
   'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-ink-500'
 
